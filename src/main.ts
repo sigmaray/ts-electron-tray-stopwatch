@@ -1,3 +1,4 @@
+// Run the stopwatch's Electron main process, including its windows, tray, and saved state.
 import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, screen } from 'electron';
 import * as path from 'path';
 import { createCanvas } from 'canvas';
@@ -38,9 +39,9 @@ let stopwatchState: { elapsedSeconds: number; elapsedMilliseconds: number; isRun
 // Stopwatch variables in the main process
 let stopwatchInterval: NodeJS.Timeout | null = null;
 let startTime: number = 0; // Time when the stopwatch started
-let pausedElapsed: number = 0; // Elapsed time accumulated before pausing
 let lastTrayUpdateSeconds: number = -1; // Last second value used to update the tray icon
 let lastTrayState: { isRunning: boolean; isPaused: boolean } | null = null; // Last state used to track changes
+let quitSavePending = false;
 
 function updateTrayMenu(): void {
   if (!tray) return;
@@ -182,7 +183,6 @@ function startStopwatch(): void {
     stopwatchState.elapsedSeconds = 0;
     stopwatchState.elapsedMilliseconds = 0;
     startTime = Date.now();
-    pausedElapsed = 0;
     lastTrayUpdateSeconds = -1; // Reset the tray update counter
     lastTrayState = null; // Reset the state to force an update
   }
@@ -230,16 +230,16 @@ function stopStopwatch(): void {
   stopwatchState.isRunning = false;
   stopwatchState.isPaused = false;
   startTime = 0;
-  pausedElapsed = 0;
   lastTrayUpdateSeconds = -1; // Reset the tray update counter
   lastTrayState = null; // Reset the state to force an update
   persistStopwatchState();
   sendStopwatchUpdateToRenderer();
 }
 
-function persistStopwatchState(): void {
-  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds, confirmQuit, ...appColors });
+function persistStopwatchState(): Promise<void> {
   lastPersistedSecond = stopwatchState.elapsedSeconds;
+  return settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds, confirmQuit, ...appColors })
+    ?? Promise.resolve();
 }
 
 function restoreStopwatchState(): void {
@@ -262,7 +262,6 @@ function restoreStopwatchState(): void {
   stopwatchState.elapsedMilliseconds = settings.elapsedMilliseconds;
   stopwatchState.elapsedSeconds = Math.floor(settings.elapsedMilliseconds / 1000);
   stopwatchState.isPaused = settings.elapsedMilliseconds > 0;
-  pausedElapsed = settings.elapsedMilliseconds;
   lastPersistedSecond = stopwatchState.elapsedSeconds;
 }
 
@@ -454,7 +453,7 @@ function initializeApp(): void {
 
   ipcMain.on('settings-window-open', openSettingsWindow);
   ipcMain.handle('get-app-preferences', () => ({ ...appColors, confirmQuit }));
-  ipcMain.handle('save-app-preferences', (_event, candidate: unknown) => {
+  ipcMain.handle('save-app-preferences', async (_event, candidate: unknown) => {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
       return { ok: false, error: 'Invalid color settings.' };
     }
@@ -470,7 +469,7 @@ function initializeApp(): void {
     }
     confirmQuit = source.confirmQuit;
     appColors = normalized;
-    persistStopwatchState();
+    await persistStopwatchState();
     lastTrayUpdateSeconds = -1;
     lastTrayState = null;
     updateTrayIcon();
@@ -550,12 +549,15 @@ app.on('window-all-closed', () => {
   // It will continue running in the tray
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
+  if (quitSavePending) return;
+  event.preventDefault();
+  quitSavePending = true;
   if (stopwatchState.isRunning) {
     stopwatchState.elapsedMilliseconds = Math.max(0, Date.now() - startTime);
     stopwatchState.elapsedSeconds = Math.floor(stopwatchState.elapsedMilliseconds / 1000);
   }
-  persistStopwatchState();
+  void persistStopwatchState().finally(() => app.quit());
   app.isQuitting = true;
 });
 

@@ -1,4 +1,4 @@
-let elapsedSeconds: number = 0;
+// Connect the stopwatch window's controls and display to the isolated Electron API.
 let elapsedMilliseconds: number = 0;
 let isRunning: boolean = false;
 let isPaused: boolean = false;
@@ -121,7 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (electronAPI) {
     // Listen for stopwatch updates
     electronAPI.onStopwatchUpdate((state) => {
-      elapsedSeconds = state.elapsedSeconds;
       elapsedMilliseconds = state.elapsedMilliseconds;
       isRunning = state.isRunning;
       isPaused = state.isPaused;

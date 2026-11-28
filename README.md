@@ -4,7 +4,7 @@ A desktop stopwatch built with Electron and TypeScript. It runs in the system tr
 
 ## Run the app
 
-Install the dependencies and start the app:
+Install the dependencies and start the app. These commands work in PowerShell, Command Prompt, and POSIX shells:
 
 ```bash
 npm ci

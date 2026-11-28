@@ -1,3 +1,4 @@
+// Exercise the stopwatch UI, settings window, persistence, and quit behavior in Electron.
 import { test, expect, _electron as electron } from '@playwright/test';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -17,10 +18,11 @@ test.describe('Stopwatch Application', () => {
     
     electronApp = await electron.launch({
       executablePath: electronPath,
-      args: [mainPath],
+      args: ['--no-sandbox', mainPath],
       env: {
         ...process.env,
         ELECTRON_DISABLE_SANDBOX: '1',
+        ALLOW_ONLY_ONE_INSTANCE: 'false',
         STOPWATCH_SETTINGS_PATH: settingsPath,
       },
     });
@@ -41,6 +43,9 @@ test.describe('Stopwatch Application', () => {
   test.afterAll(async () => {
     // Close the Electron app after all tests
     if (electronApp) {
+      await electronApp.evaluate(({ app }: any) => {
+        if ((globalThis as any).__originalQuit) app.quit = (globalThis as any).__originalQuit;
+      }).catch(() => undefined);
       await electronApp.close();
     }
     try { fs.unlinkSync(settingsPath); } catch { /* The temporary settings file may not exist. */ }
@@ -438,6 +443,52 @@ test.describe('Stopwatch Application', () => {
     await expect.poll(() => reopenedSettings.isClosed()).toBe(true);
   });
 
+  test('quit confirmation follows the saved setting', async () => {
+    const settingsPromise = electronApp.waitForEvent('window');
+    await window.getByRole('button', { name: 'Settings' }).click();
+    const settingsWindow = await settingsPromise;
+    await settingsWindow.waitForLoadState('domcontentloaded');
+
+    await settingsWindow.locator('#confirmQuit').uncheck();
+    await settingsWindow.locator('#settingsApply').click();
+    await expect(settingsWindow.locator('#settingsStatus')).toHaveText('Settings applied.');
+    expect(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).confirmQuit).toBe(false);
+    await settingsWindow.locator('#settingsClose').click();
+
+    await electronApp.evaluate(({ app, dialog }: any) => {
+      (globalThis as any).__quitChecks = { dialogCalls: 0, quitCalls: 0 };
+      (globalThis as any).__originalQuit = app.quit;
+      dialog.showMessageBox = async () => {
+        (globalThis as any).__quitChecks.dialogCalls += 1;
+        return { response: 0 };
+      };
+      app.quit = () => { (globalThis as any).__quitChecks.quitCalls += 1; };
+    });
+    await window.locator('#closeBtn').click();
+    await expect.poll(() => electronApp.evaluate(() => (globalThis as any).__quitChecks)).toEqual({
+      dialogCalls: 0,
+      quitCalls: 1,
+    });
+
+    const reopenSettingsPromise = electronApp.waitForEvent('window');
+    await window.getByRole('button', { name: 'Settings' }).click();
+    const reopenedSettings = await reopenSettingsPromise;
+    await reopenedSettings.waitForLoadState('domcontentloaded');
+    await reopenedSettings.locator('#confirmQuit').check();
+    await reopenedSettings.locator('#settingsApply').click();
+    await reopenedSettings.locator('#settingsClose').click();
+    await window.locator('#closeBtn').click();
+    await expect.poll(() => electronApp.evaluate(() => (globalThis as any).__quitChecks)).toEqual({
+      dialogCalls: 1,
+      quitCalls: 1,
+    });
+    await expect.poll(() => JSON.parse(fs.readFileSync(settingsPath, 'utf8')).confirmQuit).toBe(true);
+    await electronApp.evaluate(({ app }: any) => {
+      if ((globalThis as any).__originalQuit) app.quit = (globalThis as any).__originalQuit;
+      delete (globalThis as any).__originalQuit;
+    });
+  });
+
   test('restores the saved elapsed time as paused after an application restart', async () => {
     await window.click('#startBtn');
     await window.waitForTimeout(700);
@@ -450,8 +501,13 @@ test.describe('Stopwatch Application', () => {
     const mainPath = path.join(__dirname, '../../dist/main.js');
     electronApp = await electron.launch({
       executablePath: electronPath,
-      args: [mainPath],
-      env: { ...process.env, ELECTRON_DISABLE_SANDBOX: '1', STOPWATCH_SETTINGS_PATH: settingsPath },
+      args: ['--no-sandbox', mainPath],
+      env: {
+        ...process.env,
+        ELECTRON_DISABLE_SANDBOX: '1',
+        ALLOW_ONLY_ONE_INSTANCE: 'false',
+        STOPWATCH_SETTINGS_PATH: settingsPath,
+      },
     });
     window = await electronApp.firstWindow();
     await window.waitForLoadState('domcontentloaded');

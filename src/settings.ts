@@ -1,4 +1,6 @@
+// Validate, load, migrate, and save the stopwatch preferences and elapsed time.
 import * as fs from 'fs';
+import * as fsp from 'fs/promises';
 import * as path from 'path';
 
 export interface StopwatchSettings {
@@ -57,6 +59,7 @@ export function parseSettings(raw: unknown): StopwatchSettings {
 /** Store settings beside the portable marker when possible, with migration and userData fallback. */
 export function createSettingsStore(paths: SettingsPaths) {
   let fallbackPath: string | null = null;
+  let saveQueue: Promise<void> = Promise.resolve();
   const userDataFile = path.join(paths.userDataPath, 'settings.json');
 
   const getPath = (): string => {
@@ -113,30 +116,47 @@ export function createSettingsStore(paths: SettingsPaths) {
         return { elapsedMilliseconds: 0, confirmQuit: true, ...DEFAULT_COLORS };
       }
     },
-    save(settings: StopwatchSettings): void {
-      let target = getPath();
-      migrateLegacy(target);
-      try {
-        fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, JSON.stringify(parseSettings(settings), null, 2), 'utf8');
-      } catch (error) {
-        const hasPortableMarker = !paths.overridePath && target !== userDataFile
-          && [path.join(paths.resourcesPath, 'portable-mode'), path.join(paths.appPath, 'portable-mode')]
-            .some(marker => fs.existsSync(marker));
-        if (!hasPortableMarker) {
-          console.error(`[settings] Could not save ${target}`, error);
-          return;
-        }
-        console.warn(`[settings] Could not save portable settings at ${target}; using ${userDataFile}`, error);
-        fallbackPath = userDataFile;
-        target = userDataFile;
+    save(settings: StopwatchSettings): Promise<void> {
+      const snapshot = parseSettings(settings);
+      const write = async (target: string): Promise<void> => {
+        await fsp.mkdir(path.dirname(target), { recursive: true });
+        const temporaryPath = `${target}.${process.pid}.${Date.now()}.tmp`;
         try {
-          fs.mkdirSync(path.dirname(target), { recursive: true });
-          fs.writeFileSync(target, JSON.stringify(parseSettings(settings), null, 2), 'utf8');
-        } catch (fallbackError) {
-          console.error(`[settings] Could not save ${target}`, fallbackError);
+          await fsp.writeFile(temporaryPath, JSON.stringify(snapshot, null, 2), 'utf8');
+          await fsp.rename(temporaryPath, target);
+        } catch (error) {
+          await fsp.rm(temporaryPath, { force: true }).catch(() => undefined);
+          throw error;
         }
-      }
+      };
+
+      const operation = saveQueue.then(async () => {
+        let target = getPath();
+        migrateLegacy(target);
+        try {
+          await write(target);
+        } catch (error) {
+          const hasPortableMarker = !paths.overridePath && target !== userDataFile
+            && [path.join(paths.resourcesPath, 'portable-mode'), path.join(paths.appPath, 'portable-mode')]
+              .some(marker => fs.existsSync(marker));
+          if (!hasPortableMarker) {
+            console.error(`[settings] Could not save ${target}`, error);
+            return;
+          }
+          console.warn(`[settings] Could not save portable settings at ${target}; using ${userDataFile}`, error);
+          fallbackPath = userDataFile;
+          target = userDataFile;
+          try {
+            await write(target);
+          } catch (fallbackError) {
+            console.error(`[settings] Could not save ${target}`, fallbackError);
+          }
+        }
+      });
+      saveQueue = operation.catch(error => {
+        console.error('[settings] Unexpected error while saving settings', error);
+      });
+      return saveQueue;
     },
   };
 }

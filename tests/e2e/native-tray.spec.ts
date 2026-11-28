@@ -1,3 +1,4 @@
+// Verify that real X11 clicks on the system tray icon control the stopwatch window.
 import { test, expect, _electron as electron } from '@playwright/test';
 import * as os from 'os';
 import * as path from 'path';
@@ -14,7 +15,7 @@ test('real X11 clicks on the tray icon show and hide the stopwatch window', asyn
 
   const app = await electron.launch({
     executablePath: require('electron'),
-    args: [path.join(__dirname, '../../dist/main.js')],
+    args: ['--no-sandbox', path.join(__dirname, '../../dist/main.js')],
     env: { ...process.env, ELECTRON_DISABLE_SANDBOX: '1', ALLOW_ONLY_ONE_INSTANCE: 'false', STOPWATCH_SETTINGS_PATH: settingsPath },
   });
 
