@@ -7,9 +7,10 @@
     "start": "npm run build && ELECTRON_DISABLE_SANDBOX=1 electron --no-sandbox .",
     "dev": "npm run build && ELECTRON_DISABLE_SANDBOX=1 electron --no-sandbox .",
     "devm": "npm run build && ELECTRON_DISABLE_SANDBOX=1 ALLOW_ONLY_ONE_INSTANCE=false electron --no-sandbox .",
-    "build": "tsc && cp src/index.html dist/index.html",
+    "build": "tsc && cp src/index.html dist/index.html && node scripts/create-portable-marker.cjs",
     "typecheck": "tsc --noEmit",
-    "build:electron": "electron-builder --publish never",
+    "test:unit": "node --test tests/unit/*.test.cjs",
+    "build:electron": "npm run build && electron-builder --publish never",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed"
@@ -36,6 +37,12 @@
       "dist/**/*",
       "package.json",
       "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/portable-mode",
+        "to": "portable-mode"
+      }
     ],
     "win": {
       "target": [

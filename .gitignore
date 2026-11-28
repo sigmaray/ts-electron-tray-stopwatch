@@ -3,6 +3,8 @@ dist/
 *.log
 .DS_Store
 release/
+settings.json
+/portable-mode
 
 # Playwright
 test-results/

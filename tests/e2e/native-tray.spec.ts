@@ -9,12 +9,13 @@ test('real X11 clicks on the tray icon show and hide the stopwatch window', asyn
 
   const helperSource = path.join(__dirname, 'helpers/native-x11-input.c');
   const helperBinary = path.join(os.tmpdir(), `native-x11-input-${process.pid}`);
+  const settingsPath = path.join(os.tmpdir(), `stopwatch-native-tray-${process.pid}.json`);
   execFileSync('gcc', [helperSource, '-o', helperBinary, '-lXtst', '-lX11']);
 
   const app = await electron.launch({
     executablePath: require('electron'),
     args: [path.join(__dirname, '../../dist/main.js')],
-    env: { ...process.env, ELECTRON_DISABLE_SANDBOX: '1', ALLOW_ONLY_ONE_INSTANCE: 'false' },
+    env: { ...process.env, ELECTRON_DISABLE_SANDBOX: '1', ALLOW_ONLY_ONE_INSTANCE: 'false', STOPWATCH_SETTINGS_PATH: settingsPath },
   });
 
   const isWindowVisible = () => app.evaluate(({ BrowserWindow }) =>
@@ -37,5 +38,6 @@ test('real X11 clicks on the tray icon show and hide the stopwatch window', asyn
   } finally {
     await app.close();
     try { require('fs').unlinkSync(helperBinary); } catch { /* The temporary helper may already be gone. */ }
+    try { require('fs').unlinkSync(settingsPath); } catch { /* The temporary settings file may not exist. */ }
   }
 });

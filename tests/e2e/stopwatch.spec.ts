@@ -1,5 +1,9 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+
+const settingsPath = path.join(os.tmpdir(), `stopwatch-e2e-${process.pid}.json`);
 
 test.describe('Stopwatch Application', () => {
   let electronApp: any;
@@ -7,6 +11,7 @@ test.describe('Stopwatch Application', () => {
 
   test.beforeAll(async () => {
     // Launch the actual Electron app
+    try { fs.unlinkSync(settingsPath); } catch { /* No previous test settings exist. */ }
     const electronPath = require('electron');
     const mainPath = path.join(__dirname, '../../dist/main.js');
     
@@ -16,6 +21,7 @@ test.describe('Stopwatch Application', () => {
       env: {
         ...process.env,
         ELECTRON_DISABLE_SANDBOX: '1',
+        STOPWATCH_SETTINGS_PATH: settingsPath,
       },
     });
 
@@ -37,6 +43,7 @@ test.describe('Stopwatch Application', () => {
     if (electronApp) {
       await electronApp.close();
     }
+    try { fs.unlinkSync(settingsPath); } catch { /* The temporary settings file may not exist. */ }
   });
 
   test.beforeEach(async () => {
@@ -375,6 +382,28 @@ test.describe('Stopwatch Application', () => {
     
     // Stop
     await window.click('#stopBtn');
+  });
+
+  test('restores the saved elapsed time as paused after an application restart', async () => {
+    await window.click('#startBtn');
+    await window.waitForTimeout(700);
+    await window.click('#pauseBtn');
+    const savedTime = await window.locator('#stopwatchDisplay').textContent();
+    expect(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).elapsedMilliseconds).toBeGreaterThan(0);
+
+    await electronApp.close();
+    const electronPath = require('electron');
+    const mainPath = path.join(__dirname, '../../dist/main.js');
+    electronApp = await electron.launch({
+      executablePath: electronPath,
+      args: [mainPath],
+      env: { ...process.env, ELECTRON_DISABLE_SANDBOX: '1', STOPWATCH_SETTINGS_PATH: settingsPath },
+    });
+    window = await electronApp.firstWindow();
+    await window.waitForLoadState('domcontentloaded');
+    await window.waitForSelector('#stopwatchDisplay', { timeout: 10000 });
+    await expect(window.locator('#stopwatchDisplay')).toHaveText(savedTime!);
+    await expect(window.locator('#status')).toContainText('Stopwatch paused');
   });
 });
 

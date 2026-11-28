@@ -70,6 +70,12 @@ npm run build:electron
 
 The packaged app will be in the `release/` directory.
 
+## Portable mode
+
+Packaged builds include a `portable-mode` marker. When the marker's directory is writable, the stopwatch stores its elapsed time in `settings.json` beside the marker. On the next launch, the saved time is restored in a paused state. If the directory is read-only, settings are stored in Electron's per-user `userData` directory instead. Remove the marker from the packaged resources to always use `userData`.
+
+For E2E runs, set `STOPWATCH_SETTINGS_PATH` to use an isolated settings file.
+
 ## Tests
 
 The project includes Playwright E2E tests:

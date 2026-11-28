@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, screen } from 'electron';
 import * as path from 'path';
 import { createCanvas } from 'canvas';
+import { createSettingsStore } from './settings';
 
 // Extend the app type with the isQuitting property
 declare global {
@@ -13,6 +14,8 @@ declare global {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let settingsStore: ReturnType<typeof createSettingsStore> | null = null;
+let lastPersistedSecond = -1;
 
 // Constant controlling whether only one app instance is allowed
 const ALLOW_ONLY_ONE_INSTANCE = process.env.ALLOW_ONLY_ONE_INSTANCE !== 'false';
@@ -199,8 +202,11 @@ function startStopwatch(): void {
     stopwatchState.elapsedMilliseconds = elapsedMs;
     stopwatchState.elapsedSeconds = Math.floor(elapsedMs / 1000);
     sendStopwatchUpdateToRenderer();
+    if (stopwatchState.elapsedSeconds !== lastPersistedSecond) {
+      persistStopwatchState();
+    }
   }, 10); // Update every 10 ms for smooth hundredths display
-  
+  persistStopwatchState();
   sendStopwatchUpdateToRenderer();
 }
 
@@ -209,10 +215,13 @@ function pauseStopwatch(): void {
   
   clearInterval(stopwatchInterval);
   stopwatchInterval = null;
+
+  stopwatchState.elapsedMilliseconds = Math.max(0, Date.now() - startTime);
+  stopwatchState.elapsedSeconds = Math.floor(stopwatchState.elapsedMilliseconds / 1000);
   
   stopwatchState.isRunning = false;
   stopwatchState.isPaused = true;
-  
+  persistStopwatchState();
   sendStopwatchUpdateToRenderer();
 }
 
@@ -230,8 +239,28 @@ function stopStopwatch(): void {
   pausedElapsed = 0;
   lastTrayUpdateSeconds = -1; // Reset the tray update counter
   lastTrayState = null; // Reset the state to force an update
-  
+  persistStopwatchState();
   sendStopwatchUpdateToRenderer();
+}
+
+function persistStopwatchState(): void {
+  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds });
+  lastPersistedSecond = stopwatchState.elapsedSeconds;
+}
+
+function restoreStopwatchState(): void {
+  settingsStore = createSettingsStore({
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    userDataPath: app.getPath('userData'),
+    overridePath: process.env.STOPWATCH_SETTINGS_PATH,
+  });
+  const settings = settingsStore.load();
+  stopwatchState.elapsedMilliseconds = settings.elapsedMilliseconds;
+  stopwatchState.elapsedSeconds = Math.floor(settings.elapsedMilliseconds / 1000);
+  stopwatchState.isPaused = settings.elapsedMilliseconds > 0;
+  pausedElapsed = settings.elapsedMilliseconds;
+  lastPersistedSecond = stopwatchState.elapsedSeconds;
 }
 
 function createAppIcon(): Electron.NativeImage {
@@ -314,6 +343,8 @@ function createWindow(): void {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
+  mainWindow.webContents.once('did-finish-load', () => sendStopwatchUpdateToRenderer());
+
   // Hide the window after loading
   mainWindow.once('ready-to-show', () => {
     if (mainWindow) {
@@ -366,6 +397,7 @@ function createTray(): void {
 
 // App initialization function
 function initializeApp(): void {
+  restoreStopwatchState();
   createWindow();
   createTray();
 
@@ -441,6 +473,11 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  if (stopwatchState.isRunning) {
+    stopwatchState.elapsedMilliseconds = Math.max(0, Date.now() - startTime);
+    stopwatchState.elapsedSeconds = Math.floor(stopwatchState.elapsedMilliseconds / 1000);
+  }
+  persistStopwatchState();
   app.isQuitting = true;
 });
 
