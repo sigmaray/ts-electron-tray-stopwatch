@@ -13,6 +13,8 @@
     .card { margin-bottom: 16px; border: 1px solid #dfe4e8; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px #1b28331a; }
     .card h2 { margin: 0; padding: 13px 16px; border-bottom: 1px solid #e7eaed; font-size: 16px; }
     .card-body { padding: 16px; }
+    .setting-check { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 500; cursor: pointer; }
+    .setting-check input { width: 16px; height: 16px; margin: 0; accent-color: #087b5b; }
     .color-row + .color-row { margin-top: 16px; }
     label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
     .color-inputs { display: flex; align-items: stretch; }
@@ -35,6 +37,15 @@
 <body>
   <main>
     <h1>Settings</h1>
+    <section class="card" aria-labelledby="applicationHeading">
+      <h2 id="applicationHeading">Application</h2>
+      <div class="card-body">
+        <label class="setting-check" for="confirmQuit">
+          <input id="confirmQuit" type="checkbox" checked>
+          <span>Ask for confirmation before quitting</span>
+        </label>
+      </div>
+    </section>
     <section class="card" aria-labelledby="colorsHeading">
       <h2 id="colorsHeading">Application colors</h2>
       <div class="card-body">
@@ -112,9 +123,10 @@
 
     async function loadColors() {
       try {
-        const colors = await api.getAppColors();
+        const preferences = await api.getAppPreferences();
+        document.getElementById('confirmQuit').checked = preferences.confirmQuit !== false;
         pairs.forEach(pair => {
-          const value = colors[pair.key] || defaults[pair.key];
+          const value = preferences[pair.key] || defaults[pair.key];
           pair.picker.value = value;
           pair.hex.value = value;
         });
@@ -133,10 +145,13 @@
       }
       const buttons = ['settingsApply', 'settingsSave'].map(id => document.getElementById(id));
       buttons.forEach(button => button.disabled = true);
-      status.textContent = 'Applying colors…';
+      status.textContent = 'Applying settings…';
       try {
         const colors = Object.fromEntries(pairs.map(pair => [pair.key, pair.hex.value.trim().toLowerCase()]));
-        const result = await api.saveAppColors(colors);
+        const result = await api.saveAppPreferences({
+          ...colors,
+          confirmQuit: document.getElementById('confirmQuit').checked,
+        });
         if (!result.ok) throw new Error(result.error || 'Could not save settings.');
         status.textContent = closeAfterSave ? 'Settings saved.' : 'Settings applied.';
         if (closeAfterSave) window.close();

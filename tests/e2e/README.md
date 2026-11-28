@@ -48,6 +48,7 @@ Tests are in the file `stopwatch.spec.ts` and cover the following scenarios:
 - Display stopwatch status
 - Minimize and restore the window
 - Preserve state when minimized
+- Synchronize settings color pickers and HEX inputs, validate values, and persist colors across restart
 
 ## Notes
 

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createSettingsStore, DEFAULT_COLORS, parseSettings } = require('../../dist/settings.js');
-const defaultSettings = { elapsedMilliseconds: 0, ...DEFAULT_COLORS };
+const defaultSettings = { elapsedMilliseconds: 0, confirmQuit: true, ...DEFAULT_COLORS };
 
 function makePaths(t, markerLocation = 'resources') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stopwatch-settings-'));
@@ -52,7 +52,7 @@ test('portable mode migrates existing userData settings beside its marker', (t) 
   const store = createSettingsStore(paths);
   assert.deepEqual(store.load(), { ...defaultSettings, elapsedMilliseconds: 7654 });
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(paths.resourcesPath, 'settings.json'), 'utf8')),
-    { ...defaultSettings, elapsedMilliseconds: 7654 });
+    { elapsedMilliseconds: 7654 });
 });
 
 test('legacy app-directory settings migrate to userData when portable mode is disabled', (t) => {

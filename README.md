@@ -26,7 +26,7 @@ An Electron stopwatch application built with TypeScript and a system tray.
 - **Double-click** the tray icon to show the app window
 - **Tray context menu:**
   - "Show" / "Minimize to Tray" toggles window visibility
-  - "Quit" closes the app after confirmation
+  - "Quit" closes the app after confirmation, unless confirmation is disabled in Settings
 
 ### Window controls
 
@@ -91,7 +91,7 @@ npm run test:e2e:ui
 npm run test:e2e:headed
 ```
 
-Open **Settings** from the main window or tray menu to customize the window, stopwatch panel, controls, and tray icon colors. Enter a `#RRGGBB` HEX value or use the color picker, then choose Apply or Save.
+Open **Settings** from the main window or tray menu to control quit confirmation and customize the window, stopwatch panel, controls, and tray icon colors. Enter a `#RRGGBB` HEX value or use the color picker, then choose Apply or Save.
 
 ## Project structure
 

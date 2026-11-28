@@ -13,6 +13,10 @@ interface StopwatchColors {
   trayIconBackgroundColor: string;
 }
 
+interface StopwatchPreferences extends StopwatchColors {
+  confirmQuit: boolean;
+}
+
 interface ElectronAPI {
   minimizeWindow: () => void;
   closeApp: () => void;
@@ -22,7 +26,7 @@ interface ElectronAPI {
   pauseStopwatch: () => void;
   onStopwatchUpdate: (callback: (state: { elapsedSeconds: number; elapsedMilliseconds: number; isRunning: boolean; isPaused: boolean }) => void) => void;
   removeStopwatchUpdateListener: () => void;
-  getAppColors: () => Promise<StopwatchColors>;
+  getAppPreferences: () => Promise<StopwatchPreferences>;
   onAppColorsUpdated: (callback: (colors: StopwatchColors) => void) => void;
 }
 
@@ -158,12 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
-      const confirmed = confirm('Are you sure you want to close the app?');
-      if (confirmed) {
-        const electronAPI = (window as any).electronAPI as ElectronAPI | undefined;
-        if (electronAPI) {
-          electronAPI.closeApp();
-        }
+      if (electronAPI) {
+        electronAPI.closeApp();
       }
     });
   }
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (electronAPI) {
     electronAPI.onAppColorsUpdated(applyAppColors);
-    void electronAPI.getAppColors().then(applyAppColors);
+    void electronAPI.getAppPreferences().then(applyAppColors);
   }
   
   // Initialize state

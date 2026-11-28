@@ -384,6 +384,60 @@ test.describe('Stopwatch Application', () => {
     await window.click('#stopBtn');
   });
 
+  test('color settings synchronize HEX and picker inputs, validate values, and apply colors', async () => {
+    const settingsPromise = electronApp.waitForEvent('window');
+    await window.getByRole('button', { name: 'Settings' }).click();
+    const settingsWindow = await settingsPromise;
+    await settingsWindow.waitForLoadState('domcontentloaded');
+
+    const windowColorHex = settingsWindow.locator('#windowBackgroundColorHex');
+    const windowColorPicker = settingsWindow.locator('#windowBackgroundColor');
+    await windowColorHex.fill('#223344');
+    await expect(windowColorPicker).toHaveValue('#223344');
+
+    const panelColorHex = settingsWindow.locator('#panelBackgroundColorHex');
+    await settingsWindow.locator('#panelBackgroundColor').evaluate((input: HTMLInputElement) => {
+      input.value = '#a1b2c3';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(panelColorHex).toHaveValue('#a1b2c3');
+
+    const invalidHex = settingsWindow.locator('#controlTextColorHex');
+    const savedBeforeInvalidInput = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    await invalidHex.fill('#12');
+    expect(await invalidHex.evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(false);
+    await settingsWindow.locator('#settingsApply').click();
+    await expect(invalidHex).toBeFocused();
+    expect(JSON.parse(fs.readFileSync(settingsPath, 'utf8'))).toEqual(savedBeforeInvalidInput);
+
+    await invalidHex.fill('#f0e0d0');
+    await expect(settingsWindow.locator('#controlTextColor')).toHaveValue('#f0e0d0');
+    await settingsWindow.locator('#settingsApply').click();
+    await expect(settingsWindow.locator('#settingsStatus')).toHaveText('Settings applied.');
+    expect(JSON.parse(fs.readFileSync(settingsPath, 'utf8'))).toMatchObject({
+      windowBackgroundColor: '#223344',
+      panelBackgroundColor: '#a1b2c3',
+      controlTextColor: '#f0e0d0',
+    });
+    await expect.poll(() => window.evaluate(() => ({
+      background: document.documentElement.style.getPropertyValue('--window-background-color'),
+      panel: document.documentElement.style.getPropertyValue('--panel-background-color'),
+      controlText: document.documentElement.style.getPropertyValue('--control-text-color'),
+    }))).toEqual({ background: '#223344', panel: '#a1b2c3', controlText: '#f0e0d0' });
+
+    await settingsWindow.locator('#settingsSave').click();
+    await expect.poll(() => settingsWindow.isClosed()).toBe(true);
+    const reopenedPromise = electronApp.waitForEvent('window');
+    await window.getByRole('button', { name: 'Settings' }).click();
+    const reopenedSettings = await reopenedPromise;
+    await reopenedSettings.waitForLoadState('domcontentloaded');
+    await expect(reopenedSettings.locator('#windowBackgroundColorHex')).toHaveValue('#223344');
+    await expect(reopenedSettings.locator('#panelBackgroundColorHex')).toHaveValue('#a1b2c3');
+    await expect(reopenedSettings.locator('#controlTextColorHex')).toHaveValue('#f0e0d0');
+    await reopenedSettings.locator('#settingsClose').click();
+    await expect.poll(() => reopenedSettings.isClosed()).toBe(true);
+  });
+
   test('restores the saved elapsed time as paused after an application restart', async () => {
     await window.click('#startBtn');
     await window.waitForTimeout(700);
@@ -404,6 +458,11 @@ test.describe('Stopwatch Application', () => {
     await window.waitForSelector('#stopwatchDisplay', { timeout: 10000 });
     await expect(window.locator('#stopwatchDisplay')).toHaveText(savedTime!);
     await expect(window.locator('#status')).toContainText('Stopwatch paused');
+    await expect.poll(() => window.evaluate(() => ({
+      background: document.documentElement.style.getPropertyValue('--window-background-color'),
+      panel: document.documentElement.style.getPropertyValue('--panel-background-color'),
+      controlText: document.documentElement.style.getPropertyValue('--control-text-color'),
+    }))).toEqual({ background: '#223344', panel: '#a1b2c3', controlText: '#f0e0d0' });
   });
 });
 

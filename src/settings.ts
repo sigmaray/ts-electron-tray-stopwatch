@@ -3,6 +3,7 @@ import * as path from 'path';
 
 export interface StopwatchSettings {
   elapsedMilliseconds: number;
+  confirmQuit: boolean;
   windowBackgroundColor: string;
   panelBackgroundColor: string;
   contentTextColor: string;
@@ -11,7 +12,7 @@ export interface StopwatchSettings {
   trayIconBackgroundColor: string;
 }
 
-export type StopwatchColors = Omit<StopwatchSettings, 'elapsedMilliseconds'>;
+export type StopwatchColors = Omit<StopwatchSettings, 'elapsedMilliseconds' | 'confirmQuit'>;
 
 export const DEFAULT_COLORS: StopwatchColors = {
   windowBackgroundColor: '#10b981',
@@ -35,7 +36,7 @@ export interface SettingsPaths {
 
 export function parseSettings(raw: unknown): StopwatchSettings {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { elapsedMilliseconds: 0, ...DEFAULT_COLORS };
+    return { elapsedMilliseconds: 0, confirmQuit: true, ...DEFAULT_COLORS };
   }
   const settings = raw as Record<string, unknown>;
   const value = settings.elapsedMilliseconds;
@@ -43,6 +44,7 @@ export function parseSettings(raw: unknown): StopwatchSettings {
     elapsedMilliseconds: typeof value === 'number' && Number.isFinite(value) && value >= 0
       ? Math.min(Math.trunc(value), Number.MAX_SAFE_INTEGER)
       : 0,
+    confirmQuit: typeof settings.confirmQuit === 'boolean' ? settings.confirmQuit : true,
     windowBackgroundColor: normalizeHexColor(settings.windowBackgroundColor) ?? DEFAULT_COLORS.windowBackgroundColor,
     panelBackgroundColor: normalizeHexColor(settings.panelBackgroundColor) ?? DEFAULT_COLORS.panelBackgroundColor,
     contentTextColor: normalizeHexColor(settings.contentTextColor) ?? DEFAULT_COLORS.contentTextColor,
@@ -101,14 +103,14 @@ export function createSettingsStore(paths: SettingsPaths) {
       migrateLegacy(target);
       try {
         if (!fs.existsSync(target)) {
-          const defaults = { elapsedMilliseconds: 0, ...DEFAULT_COLORS };
+          const defaults = { elapsedMilliseconds: 0, confirmQuit: true, ...DEFAULT_COLORS };
           this.save(defaults);
           return defaults;
         }
         return parseSettings(JSON.parse(fs.readFileSync(target, 'utf8')));
       } catch (error) {
         console.error(`[settings] Could not load ${target}`, error);
-        return { elapsedMilliseconds: 0, ...DEFAULT_COLORS };
+        return { elapsedMilliseconds: 0, confirmQuit: true, ...DEFAULT_COLORS };
       }
     },
     save(settings: StopwatchSettings): void {

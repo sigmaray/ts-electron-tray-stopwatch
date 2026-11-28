@@ -18,6 +18,7 @@ let settingsWindow: BrowserWindow | null = null;
 let settingsStore: ReturnType<typeof createSettingsStore> | null = null;
 let lastPersistedSecond = -1;
 let appColors: StopwatchColors = { ...DEFAULT_COLORS };
+let confirmQuit = true;
 
 // Constant controlling whether only one app instance is allowed
 const ALLOW_ONLY_ONE_INSTANCE = process.env.ALLOW_ONLY_ONE_INSTANCE !== 'false';
@@ -68,21 +69,7 @@ function updateTrayMenu(): void {
     { type: 'separator' },
     {
       label: 'Quit',
-      click: async () => {
-        const result = await dialog.showMessageBox(mainWindow || null as any, {
-          type: 'question',
-          buttons: ['Cancel', 'Close'],
-          defaultId: 0,
-          cancelId: 0,
-          title: 'Confirmation',
-          message: 'Are you sure you want to close the app?'
-        });
-
-        if (result.response === 1) {
-          app.isQuitting = true;
-          app.quit();
-        }
-      },
+      click: () => { void requestQuit(); },
     },
   ]);
 
@@ -251,7 +238,7 @@ function stopStopwatch(): void {
 }
 
 function persistStopwatchState(): void {
-  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds, ...appColors });
+  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds, confirmQuit, ...appColors });
   lastPersistedSecond = stopwatchState.elapsedSeconds;
 }
 
@@ -263,6 +250,7 @@ function restoreStopwatchState(): void {
     overridePath: process.env.STOPWATCH_SETTINGS_PATH,
   });
   const settings = settingsStore.load();
+  confirmQuit = settings.confirmQuit;
   appColors = {
     windowBackgroundColor: settings.windowBackgroundColor,
     panelBackgroundColor: settings.panelBackgroundColor,
@@ -415,6 +403,22 @@ function openSettingsWindow(): void {
   settingsWindow.on('closed', () => { settingsWindow = null; });
 }
 
+async function requestQuit(): Promise<void> {
+  if (confirmQuit) {
+    const result = await dialog.showMessageBox(mainWindow || null as any, {
+      type: 'question',
+      buttons: ['Cancel', 'Close'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Confirmation',
+      message: 'Are you sure you want to close the app?',
+    });
+    if (result.response !== 1) return;
+  }
+  app.isQuitting = true;
+  app.quit();
+}
+
 function createTray(): void {
   // Initial icon with a dash
   tray = new Tray(createTextIcon('—'));
@@ -449,17 +453,23 @@ function initializeApp(): void {
   createTray();
 
   ipcMain.on('settings-window-open', openSettingsWindow);
-  ipcMain.handle('get-app-colors', () => ({ ...appColors }));
-  ipcMain.handle('save-app-colors', (_event, candidate: unknown) => {
+  ipcMain.handle('get-app-preferences', () => ({ ...appColors, confirmQuit }));
+  ipcMain.handle('save-app-preferences', (_event, candidate: unknown) => {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
       return { ok: false, error: 'Invalid color settings.' };
     }
     const source = candidate as Record<string, unknown>;
-    const normalized = Object.fromEntries(Object.keys(DEFAULT_COLORS).map(key => [key, normalizeHexColor(source[key])]));
-    if (Object.values(normalized).some(color => color === null)) {
-      return { ok: false, error: 'Enter each color in #RRGGBB format.' };
+    if (typeof source.confirmQuit !== 'boolean') {
+      return { ok: false, error: 'Invalid settings.' };
     }
-    appColors = normalized as StopwatchColors;
+    const normalized: StopwatchColors = { ...DEFAULT_COLORS };
+    for (const key of Object.keys(DEFAULT_COLORS) as (keyof StopwatchColors)[]) {
+      const color = normalizeHexColor(source[key]);
+      if (!color) return { ok: false, error: 'Enter each color in #RRGGBB format.' };
+      normalized[key] = color;
+    }
+    confirmQuit = source.confirmQuit;
+    appColors = normalized;
     persistStopwatchState();
     lastTrayUpdateSeconds = -1;
     lastTrayState = null;
@@ -493,8 +503,7 @@ function initializeApp(): void {
 
   // Handle app close
   ipcMain.on('close-app', () => {
-    app.isQuitting = true;
-    app.quit();
+    void requestQuit();
   });
 
   app.on('activate', () => {
