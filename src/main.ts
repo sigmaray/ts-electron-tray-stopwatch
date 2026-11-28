@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, screen } from 'electron';
 import * as path from 'path';
 import { createCanvas } from 'canvas';
-import { createSettingsStore } from './settings';
+import { createSettingsStore, DEFAULT_COLORS, normalizeHexColor, StopwatchColors } from './settings';
 
 // Extend the app type with the isQuitting property
 declare global {
@@ -14,8 +14,10 @@ declare global {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let settingsWindow: BrowserWindow | null = null;
 let settingsStore: ReturnType<typeof createSettingsStore> | null = null;
 let lastPersistedSecond = -1;
+let appColors: StopwatchColors = { ...DEFAULT_COLORS };
 
 // Constant controlling whether only one app instance is allowed
 const ALLOW_ONLY_ONE_INSTANCE = process.env.ALLOW_ONLY_ONE_INSTANCE !== 'false';
@@ -58,6 +60,12 @@ function updateTrayMenu(): void {
         updateTrayMenu();
       },
     },
+    { type: 'separator' },
+    {
+      label: 'Settings',
+      click: openSettingsWindow,
+    },
+    { type: 'separator' },
     {
       label: 'Quit',
       click: async () => {
@@ -86,8 +94,7 @@ function createTextIcon(text: string): Electron.NativeImage {
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d');
   
-  // Always use a green background
-  const bgColor = '#10b981';
+  const bgColor = appColors.trayIconBackgroundColor;
   const textColor = '#FFFFFF';
   
   // Draw the background
@@ -244,7 +251,7 @@ function stopStopwatch(): void {
 }
 
 function persistStopwatchState(): void {
-  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds });
+  settingsStore?.save({ elapsedMilliseconds: stopwatchState.elapsedMilliseconds, ...appColors });
   lastPersistedSecond = stopwatchState.elapsedSeconds;
 }
 
@@ -256,6 +263,14 @@ function restoreStopwatchState(): void {
     overridePath: process.env.STOPWATCH_SETTINGS_PATH,
   });
   const settings = settingsStore.load();
+  appColors = {
+    windowBackgroundColor: settings.windowBackgroundColor,
+    panelBackgroundColor: settings.panelBackgroundColor,
+    contentTextColor: settings.contentTextColor,
+    controlBackgroundColor: settings.controlBackgroundColor,
+    controlTextColor: settings.controlTextColor,
+    trayIconBackgroundColor: settings.trayIconBackgroundColor,
+  };
   stopwatchState.elapsedMilliseconds = settings.elapsedMilliseconds;
   stopwatchState.elapsedSeconds = Math.floor(settings.elapsedMilliseconds / 1000);
   stopwatchState.isPaused = settings.elapsedMilliseconds > 0;
@@ -343,7 +358,10 @@ function createWindow(): void {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
-  mainWindow.webContents.once('did-finish-load', () => sendStopwatchUpdateToRenderer());
+  mainWindow.webContents.once('did-finish-load', () => {
+    mainWindow?.webContents.send('app-colors-updated', appColors);
+    sendStopwatchUpdateToRenderer();
+  });
 
   // Hide the window after loading
   mainWindow.once('ready-to-show', () => {
@@ -366,6 +384,35 @@ function createWindow(): void {
 
   mainWindow.on('show', updateTrayMenu);
   mainWindow.on('hide', updateTrayMenu);
+}
+
+function openSettingsWindow(): void {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.show();
+    settingsWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 520;
+  const height = Math.min(680, workArea.height);
+  settingsWindow = new BrowserWindow({
+    width,
+    height,
+    x: workArea.x + Math.round((workArea.width - width) / 2),
+    y: workArea.y + Math.round((workArea.height - height) / 2),
+    resizable: true,
+    show: false,
+    title: 'Settings',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+    },
+  });
+  settingsWindow.loadFile(path.join(__dirname, 'settings.html'));
+  settingsWindow.once('ready-to-show', () => settingsWindow?.show());
+  settingsWindow.on('closed', () => { settingsWindow = null; });
 }
 
 function createTray(): void {
@@ -400,6 +447,28 @@ function initializeApp(): void {
   restoreStopwatchState();
   createWindow();
   createTray();
+
+  ipcMain.on('settings-window-open', openSettingsWindow);
+  ipcMain.handle('get-app-colors', () => ({ ...appColors }));
+  ipcMain.handle('save-app-colors', (_event, candidate: unknown) => {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      return { ok: false, error: 'Invalid color settings.' };
+    }
+    const source = candidate as Record<string, unknown>;
+    const normalized = Object.fromEntries(Object.keys(DEFAULT_COLORS).map(key => [key, normalizeHexColor(source[key])]));
+    if (Object.values(normalized).some(color => color === null)) {
+      return { ok: false, error: 'Enter each color in #RRGGBB format.' };
+    }
+    appColors = normalized as StopwatchColors;
+    persistStopwatchState();
+    lastTrayUpdateSeconds = -1;
+    lastTrayState = null;
+    updateTrayIcon();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('app-colors-updated', appColors);
+    }
+    return { ok: true };
+  });
 
   // Handle stopwatch commands from the renderer
   ipcMain.on('stopwatch-start', () => {

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; background: #f3f5f7; color: #202a33; }
+    main { max-width: 560px; margin: 0 auto; }
+    h1 { margin: 0 0 18px; font-size: 24px; }
+    .card { margin-bottom: 16px; border: 1px solid #dfe4e8; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px #1b28331a; }
+    .card h2 { margin: 0; padding: 13px 16px; border-bottom: 1px solid #e7eaed; font-size: 16px; }
+    .card-body { padding: 16px; }
+    .color-row + .color-row { margin-top: 16px; }
+    label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+    .color-inputs { display: flex; align-items: stretch; }
+    input[type="color"] { width: 58px; height: 40px; padding: 4px; border: 1px solid #c9d0d6; border-radius: 6px 0 0 6px; background: #fff; cursor: pointer; }
+    .hex-prefix { display: flex; align-items: center; padding: 0 11px; border: 1px solid #c9d0d6; border-left: 0; background: #f3f5f7; color: #53616d; font-family: monospace; font-size: 13px; }
+    input[type="text"] { min-width: 0; flex: 1; height: 40px; padding: 0 11px; border: 1px solid #c9d0d6; border-left: 0; border-radius: 0 6px 6px 0; font-family: monospace; font-size: 14px; }
+    input:focus { outline: 2px solid #0d8a66; outline-offset: 1px; z-index: 1; }
+    .help { margin: 12px 0 0; color: #5d6a75; font-size: 13px; line-height: 1.45; }
+    .reset { margin-top: 12px; padding: 0; border: 0; background: none; color: #087b5b; font: inherit; cursor: pointer; }
+    .reset:hover { text-decoration: underline; }
+    #settingsStatus { min-height: 20px; margin: 0 0 12px; color: #4e5b66; font-size: 13px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    button.action { min-width: 84px; padding: 9px 14px; border: 1px solid #c5ccd2; border-radius: 6px; background: #fff; color: #26313a; font: inherit; cursor: pointer; }
+    button.primary { border-color: #087b5b; background: #087b5b; color: #fff; }
+    button.action:hover { filter: brightness(.96); }
+    button:disabled { opacity: .6; cursor: wait; }
+    @media (max-width: 420px) { body { padding: 16px; } .actions { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Settings</h1>
+    <section class="card" aria-labelledby="colorsHeading">
+      <h2 id="colorsHeading">Application colors</h2>
+      <div class="card-body">
+        <div class="color-row">
+          <label for="windowBackgroundColor">Window background</label>
+          <div class="color-inputs"><input id="windowBackgroundColor" type="color" value="#10b981" aria-label="Choose window background color"><span class="hex-prefix">HEX</span><input id="windowBackgroundColorHex" type="text" value="#10b981" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#10b981" aria-label="Window background HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="color-row">
+          <label for="panelBackgroundColor">Stopwatch panel background</label>
+          <div class="color-inputs"><input id="panelBackgroundColor" type="color" value="#ffffff" aria-label="Choose panel background color"><span class="hex-prefix">HEX</span><input id="panelBackgroundColorHex" type="text" value="#ffffff" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#ffffff" aria-label="Panel background HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="color-row">
+          <label for="contentTextColor">Text</label>
+          <div class="color-inputs"><input id="contentTextColor" type="color" value="#ffffff" aria-label="Choose text color"><span class="hex-prefix">HEX</span><input id="contentTextColorHex" type="text" value="#ffffff" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#ffffff" aria-label="Text HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="color-row">
+          <label for="controlBackgroundColor">Control button background</label>
+          <div class="color-inputs"><input id="controlBackgroundColor" type="color" value="#ffffff" aria-label="Choose control button background color"><span class="hex-prefix">HEX</span><input id="controlBackgroundColorHex" type="text" value="#ffffff" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#ffffff" aria-label="Control button background HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="color-row">
+          <label for="controlTextColor">Control button text</label>
+          <div class="color-inputs"><input id="controlTextColor" type="color" value="#059669" aria-label="Choose control button text color"><span class="hex-prefix">HEX</span><input id="controlTextColorHex" type="text" value="#059669" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#059669" aria-label="Control button text HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="color-row">
+          <label for="trayIconBackgroundColor">Tray icon background</label>
+          <div class="color-inputs"><input id="trayIconBackgroundColor" type="color" value="#10b981" aria-label="Choose tray icon background color"><span class="hex-prefix">HEX</span><input id="trayIconBackgroundColorHex" type="text" value="#10b981" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#10b981" aria-label="Tray icon background HEX color" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <p class="help">Choose a color with the picker or enter a HEX value in #RRGGBB format. Changes apply to the main window and tray icon.</p>
+        <button class="reset" id="resetColors" type="button">Reset colors to defaults</button>
+      </div>
+    </section>
+    <p id="settingsStatus" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button class="action" id="settingsClose" type="button">Close</button>
+      <button class="action" id="settingsApply" type="button">Apply</button>
+      <button class="action primary" id="settingsSave" type="button">Save</button>
+    </div>
+  </main>
+  <script>
+    const api = window.electronAPI;
+    const status = document.getElementById('settingsStatus');
+    const defaults = {
+      windowBackgroundColor: '#10b981',
+      panelBackgroundColor: '#ffffff',
+      contentTextColor: '#ffffff',
+      controlBackgroundColor: '#ffffff',
+      controlTextColor: '#059669',
+      trayIconBackgroundColor: '#10b981',
+    };
+    const pairs = Object.keys(defaults).map(key => ({
+      key,
+      picker: document.getElementById(key),
+      hex: document.getElementById(`${key}Hex`),
+    }));
+    const isHexColor = value => /^#[0-9a-fA-F]{6}$/.test(value.trim());
+
+    pairs.forEach(pair => {
+      pair.picker.addEventListener('input', () => {
+        pair.hex.value = pair.picker.value;
+        pair.hex.setCustomValidity('');
+      });
+      pair.hex.addEventListener('input', () => {
+        const value = pair.hex.value.trim();
+        if (isHexColor(value)) {
+          pair.picker.value = value.toLowerCase();
+          pair.hex.setCustomValidity('');
+        } else {
+          pair.hex.setCustomValidity('Enter a color in #RRGGBB format.');
+        }
+      });
+      pair.hex.addEventListener('blur', () => {
+        if (isHexColor(pair.hex.value)) pair.hex.value = pair.picker.value;
+      });
+    });
+
+    async function loadColors() {
+      try {
+        const colors = await api.getAppColors();
+        pairs.forEach(pair => {
+          const value = colors[pair.key] || defaults[pair.key];
+          pair.picker.value = value;
+          pair.hex.value = value;
+        });
+      } catch (error) {
+        status.textContent = `Could not load settings: ${error.message || error}`;
+      }
+    }
+
+    async function saveColors(closeAfterSave) {
+      const invalid = pairs.find(pair => !isHexColor(pair.hex.value));
+      if (invalid) {
+        invalid.hex.setCustomValidity('Enter a color in #RRGGBB format.');
+        invalid.hex.reportValidity();
+        invalid.hex.focus();
+        return;
+      }
+      const buttons = ['settingsApply', 'settingsSave'].map(id => document.getElementById(id));
+      buttons.forEach(button => button.disabled = true);
+      status.textContent = 'Applying colors…';
+      try {
+        const colors = Object.fromEntries(pairs.map(pair => [pair.key, pair.hex.value.trim().toLowerCase()]));
+        const result = await api.saveAppColors(colors);
+        if (!result.ok) throw new Error(result.error || 'Could not save settings.');
+        status.textContent = closeAfterSave ? 'Settings saved.' : 'Settings applied.';
+        if (closeAfterSave) window.close();
+      } catch (error) {
+        status.textContent = error.message || 'Could not save settings.';
+      } finally {
+        buttons.forEach(button => button.disabled = false);
+      }
+    }
+
+    document.getElementById('settingsApply').addEventListener('click', () => saveColors(false));
+    document.getElementById('settingsSave').addEventListener('click', () => saveColors(true));
+    document.getElementById('settingsClose').addEventListener('click', () => window.close());
+    document.getElementById('resetColors').addEventListener('click', () => {
+      pairs.forEach(pair => {
+        pair.picker.value = defaults[pair.key];
+        pair.hex.value = defaults[pair.key];
+        pair.hex.setCustomValidity('');
+      });
+      status.textContent = 'Colors reset. Click Apply or Save to keep the defaults.';
+    });
+    loadColors();
+  </script>
+</body>
+</html>

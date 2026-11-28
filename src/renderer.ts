@@ -4,14 +4,35 @@ let isRunning: boolean = false;
 let isPaused: boolean = false;
 
 // Types for electronAPI
+interface StopwatchColors {
+  windowBackgroundColor: string;
+  panelBackgroundColor: string;
+  contentTextColor: string;
+  controlBackgroundColor: string;
+  controlTextColor: string;
+  trayIconBackgroundColor: string;
+}
+
 interface ElectronAPI {
   minimizeWindow: () => void;
   closeApp: () => void;
+  openSettingsWindow: () => void;
   startStopwatch: () => void;
   stopStopwatch: () => void;
   pauseStopwatch: () => void;
   onStopwatchUpdate: (callback: (state: { elapsedSeconds: number; elapsedMilliseconds: number; isRunning: boolean; isPaused: boolean }) => void) => void;
   removeStopwatchUpdateListener: () => void;
+  getAppColors: () => Promise<StopwatchColors>;
+  onAppColorsUpdated: (callback: (colors: StopwatchColors) => void) => void;
+}
+
+function applyAppColors(colors: StopwatchColors): void {
+  const root = document.documentElement;
+  root.style.setProperty('--window-background-color', colors.windowBackgroundColor);
+  root.style.setProperty('--panel-background-color', colors.panelBackgroundColor);
+  root.style.setProperty('--content-text-color', colors.contentTextColor);
+  root.style.setProperty('--control-background-color', colors.controlBackgroundColor);
+  root.style.setProperty('--control-text-color', colors.controlTextColor);
 }
 
 function formatTime(milliseconds: number): string {
@@ -112,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const stopBtn = document.getElementById('stopBtn');
   const minimizeBtn = document.getElementById('minimizeBtn');
   const closeBtn = document.getElementById('closeBtn');
+  const settingsBtn = document.getElementById('settingsBtn');
 
   if (startBtn) {
     startBtn.addEventListener('click', startStopwatch);
@@ -144,6 +166,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     });
+  }
+
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', () => electronAPI?.openSettingsWindow());
+  }
+
+  if (electronAPI) {
+    electronAPI.onAppColorsUpdated(applyAppColors);
+    void electronAPI.getAppColors().then(applyAppColors);
   }
   
   // Initialize state

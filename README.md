@@ -91,6 +91,8 @@ npm run test:e2e:ui
 npm run test:e2e:headed
 ```
 
+Open **Settings** from the main window or tray menu to customize the window, stopwatch panel, controls, and tray icon colors. Enter a `#RRGGBB` HEX value or use the color picker, then choose Apply or Save.
+
 ## Project structure
 
 - `src/main.ts` - Electron main process, including stopwatch and tray logic

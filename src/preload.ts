@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
+export interface StopwatchColors {
+  windowBackgroundColor: string;
+  panelBackgroundColor: string;
+  contentTextColor: string;
+  controlBackgroundColor: string;
+  controlTextColor: string;
+  trayIconBackgroundColor: string;
+}
+
 // Expose a secure API to the renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => {
@@ -7,6 +16,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   closeApp: () => {
     ipcRenderer.send('close-app');
+  },
+  openSettingsWindow: () => ipcRenderer.send('settings-window-open'),
+  getAppColors: () => ipcRenderer.invoke('get-app-colors') as Promise<StopwatchColors>,
+  saveAppColors: (colors: StopwatchColors) => ipcRenderer.invoke('save-app-colors', colors) as Promise<{ ok: boolean; error?: string }>,
+  onAppColorsUpdated: (callback: (colors: StopwatchColors) => void) => {
+    ipcRenderer.on('app-colors-updated', (_event, colors) => callback(colors));
   },
   // Stopwatch commands
   startStopwatch: () => {
