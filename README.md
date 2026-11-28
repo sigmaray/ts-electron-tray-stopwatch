@@ -1,102 +1,87 @@
 # Electron Stopwatch
 
-An Electron stopwatch application built with TypeScript and a system tray.
+A desktop stopwatch built with Electron and TypeScript. It runs in the system tray, so the main window stays out of the way until you open it.
 
-**Important:** The app always starts minimized to the system tray. After launch, find its tray icon and click it to open the window.
+## Run the app
 
-## Features
-
-### Core features
-
-- **Stopwatch** with hundredth-of-a-second precision
-- **Controls:** Start, Pause, and Stop
-- **Time display** in `MM:SS.CC` format (minutes:seconds.hundredths), or `HH:MM:SS.CC` for longer durations
-- **Starts in the tray:** the app always launches minimized to the system tray
-
-### System tray
-
-- **Tray icon** displays the stopwatch status:
-  - `—` when the stopwatch is stopped
-  - `Xs` when running for less than 60 seconds
-  - `Xm` when the elapsed time is less than 60 minutes
-  - `X.Xh` when the elapsed time is at least one hour
-  - `p` when the stopwatch is paused
-- **Tooltip** shows the current status and time on hover
-- **Left-click** the tray icon to show or hide the app window
-- **Double-click** the tray icon to show the app window
-- **Tray context menu:**
-  - "Show" / "Minimize to Tray" toggles window visibility
-  - "Quit" closes the app after confirmation, unless confirmation is disabled in Settings
-
-### Window controls
-
-- Closing the window minimizes the app to the tray
-- The app window has a "Minimize to Tray" button
-- The app window has a "Close" button to quit the app after confirmation
-
-## Installation
+Install the dependencies and start the app:
 
 ```bash
-npm install
-```
-
-## Run
-
-```bash
+npm ci
 npm start
 ```
 
-or
+The app starts hidden in the system tray. Click its tray icon to open the stopwatch. Click the icon again, or choose **Minimize to Tray**, to hide the window.
 
-```bash
-npm run dev
-```
+## Use the stopwatch
 
-**Note:** After launch, the app automatically minimizes to the system tray and its window is not shown. To open it, find the stopwatch icon in the tray and click it.
+- **Start** begins counting. If the stopwatch is paused, this button resumes it.
+- **Pause** pauses the current time.
+- **Stop** resets the time to zero.
+- The display shows hundredths of a second: `MM:SS.CC`. For times over an hour, it shows `HH:MM:SS.CC`.
 
-## Build
+The tray icon shows a dash when stopped, elapsed seconds or minutes while running, hours for times over an hour, and `p` while paused. Hover over the icon to see the current time and status.
+
+Closing the window with its title-bar close button hides it in the tray. Use **Close** in the window or **Quit** in the tray menu to exit the app. By default, the app asks you to confirm before quitting.
+
+## Settings
+
+Open **Settings** from the main window or the tray menu. You can:
+
+- Turn quit confirmation on or off.
+- Change the window background, stopwatch panel, text, control buttons, and tray icon colors.
+- Choose colors with the picker or enter a HEX value in `#RRGGBB` format.
+
+Choose **Apply** to save and apply settings while leaving the Settings window open. Choose **Save** to save and close it. **Reset colors to defaults** changes the form values; click Apply or Save to keep them.
+
+## Saved settings and portable mode
+
+The packaged app includes a `portable-mode` marker. When the marker's directory is writable, the app stores settings in `settings.json` beside it. The saved stopwatch time is restored as paused the next time the app starts. If that directory is read-only, settings are stored in Electron's per-user `userData` directory instead.
+
+To use `userData` even when the portable directory is writable, remove `portable-mode` from the packaged resources. The marker is generated during the build and is not tracked in this repository.
+
+For tests, set `STOPWATCH_SETTINGS_PATH` to use a separate settings file.
+
+## Build and package
+
+Compile the app:
 
 ```bash
 npm run build
 ```
 
-## Package the app
-
-To create an executable:
+Create a packaged app for the current platform:
 
 ```bash
 npm run build:electron
 ```
 
-The packaged app will be in the `release/` directory.
+Build artifacts are written to `release/`.
 
-## Portable mode
+## Checks
 
-Packaged builds include a `portable-mode` marker. When the marker's directory is writable, the stopwatch stores its elapsed time in `settings.json` beside the marker. On the next launch, the saved time is restored in a paused state. If the directory is read-only, settings are stored in Electron's per-user `userData` directory instead. Remove the marker from the packaged resources to always use `userData`.
-
-For E2E runs, set `STOPWATCH_SETTINGS_PATH` to use an isolated settings file.
-
-## Tests
-
-The project includes Playwright E2E tests:
+Run the type check, build, unit tests, and Playwright E2E tests:
 
 ```bash
-# Run tests
+npm run typecheck
+npm run build
+npm run test:unit
 npm run test:e2e
-
-# Run tests with the UI
-npm run test:e2e:ui
-
-# Run tests in headed mode
-npm run test:e2e:headed
 ```
 
-Open **Settings** from the main window or tray menu to control quit confirmation and customize the window, stopwatch panel, controls, and tray icon colors. Enter a `#RRGGBB` HEX value or use the color picker, then choose Apply or Save.
+The E2E tests launch the actual Electron app. On Linux, they need a display server; use Xvfb in a headless environment. The test for real tray clicks runs in the XFCE Docker environment:
 
-## Project structure
+```bash
+docker build --file tests/native-tray/Dockerfile --tag stopwatch-native-tray-test .
+docker run --rm --shm-size=2g stopwatch-native-tray-test
+```
 
-- `src/main.ts` - Electron main process, including stopwatch and tray logic
-- `src/renderer.ts` - renderer process UI logic
-- `src/preload.ts` - secure communication bridge between processes
-- `src/index.html` - app HTML interface
-- `tests/e2e/` - Playwright E2E tests
+## Project layout
+
+- `src/main.ts` — Electron main process, stopwatch logic, and tray menu
+- `src/renderer.ts` — stopwatch window behavior
+- `src/preload.ts` — secure API between the main process and windows
+- `src/settings.html` — settings window
+- `src/settings.ts` — settings validation and storage
+- `tests/e2e/` — Playwright end-to-end tests
+- `tests/unit/` — settings storage tests

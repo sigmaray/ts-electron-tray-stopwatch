@@ -9,7 +9,7 @@
     "devm": "npm run build && ELECTRON_DISABLE_SANDBOX=1 ALLOW_ONLY_ONE_INSTANCE=false electron --no-sandbox .",
     "build": "tsc && cp src/index.html dist/index.html && cp src/settings.html dist/settings.html && node scripts/create-portable-marker.cjs",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test tests/unit/*.test.cjs",
+    "test:unit": "node --test tests/unit/settings.test.cjs",
     "build:electron": "npm run build && electron-builder --publish never",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
