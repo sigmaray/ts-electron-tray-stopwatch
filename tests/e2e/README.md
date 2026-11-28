@@ -1,58 +1,58 @@
-# E2E Тесты
+# E2E Tests
 
-E2E тесты для Electron Stopwatch приложения, написанные с использованием Playwright.
+E2E tests for the Electron Stopwatch app, written with Playwright.
 
-## Установка
+## Installation
 
-Перед запуском тестов необходимо установить зависимости:
+Install dependencies before running the tests:
 
 ```bash
 npm install
 ```
 
-Также нужно установить браузеры для Playwright:
+You also need to install the Playwright browsers:
 
 ```bash
 npx playwright install
 ```
 
-## Запуск тестов
+## Running tests
 
-### Все тесты
+### All tests
 
 ```bash
 npm run test:e2e
 ```
 
-### С UI режимом
+### With the UI
 
 ```bash
 npm run test:e2e:ui
 ```
 
-### В headed режиме (с видимым браузером)
+### In headed mode (with a visible browser)
 
 ```bash
 npm run test:e2e:headed
 ```
 
-## Структура тестов
+## Test structure
 
-Тесты находятся в файле `stopwatch.spec.ts` и покрывают следующие сценарии:
+Tests are in the file `stopwatch.spec.ts` and cover the following scenarios:
 
-- Отображение начального состояния
-- Запуск секундомера
-- Остановка секундомера
-- Пауза и возобновление секундомера
-- Отображение времени с миллисекундами
-- Отображение статуса секундомера
-- Сворачивание и разворачивание окна
-- Сохранение состояния при сворачивании
+- Display the initial state
+- Start the stopwatch
+- Stop the stopwatch
+- Pause and resume the stopwatch
+- Display time with hundredths of a second
+- Display stopwatch status
+- Minimize and restore the window
+- Preserve state when minimized
 
-## Примечания
+## Notes
 
-Тесты запускают Electron приложение через webServer в конфигурации Playwright. 
-Приложение открывается как локальный файл (`file://` протокол).
+The tests launch the Electron app through the webServer configured in Playwright.
+The app opens as a local file using the `file://` protocol.
 
-Для работы тестов необходимо, чтобы приложение было собрано (`npm run build`).
+The app must be built for the tests to run (`npm run build`).
 

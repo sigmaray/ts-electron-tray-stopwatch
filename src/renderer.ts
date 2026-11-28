@@ -3,7 +3,7 @@ let elapsedMilliseconds: number = 0;
 let isRunning: boolean = false;
 let isPaused: boolean = false;
 
-// Типы для electronAPI
+// Types for electronAPI
 interface ElectronAPI {
   minimizeWindow: () => void;
   closeApp: () => void;
@@ -16,7 +16,7 @@ interface ElectronAPI {
 
 function formatTime(milliseconds: number): string {
   const totalSeconds = Math.floor(milliseconds / 1000);
-  const ms = Math.floor((milliseconds % 1000) / 10); // Показываем сотые доли секунды (00-99)
+  const ms = Math.floor((milliseconds % 1000) / 10); // Display hundredths of a second (00-99)
   const hours = Math.floor(totalSeconds / 3600);
   const mins = Math.floor((totalSeconds % 3600) / 60);
   const secs = totalSeconds % 60;
@@ -41,29 +41,29 @@ function updateButtons(): void {
   const status = document.getElementById('status');
   
   if (startBtn) {
-    // Кнопка "Старт" активна когда не запущен или на паузе
+    // The "Start" button is enabled when stopped or paused
     startBtn.disabled = isRunning && !isPaused;
-    startBtn.textContent = isPaused ? 'Возобновить' : 'Старт';
+    startBtn.textContent = isPaused ? 'Resume' : 'Start';
   }
   
   if (pauseBtn) {
-    // Кнопка "Пауза" активна только когда запущен и не на паузе
+    // The "Pause" button is enabled only while running
     pauseBtn.disabled = !isRunning || isPaused;
-    pauseBtn.textContent = 'Пауза';
+    pauseBtn.textContent = 'Pause';
   }
   
   if (stopBtn) {
-    // Кнопка "Стоп" активна когда запущен или на паузе
+    // The "Stop" button is enabled while running or paused
     stopBtn.disabled = !isRunning && !isPaused;
   }
   
   if (status) {
     if (isPaused) {
-      status.textContent = 'Секундомер на паузе';
+      status.textContent = 'Stopwatch paused';
     } else if (isRunning) {
-      status.textContent = 'Секундомер запущен...';
+      status.textContent = 'Stopwatch running...';
     } else {
-      status.textContent = 'Секундомер остановлен';
+      status.textContent = 'Stopwatch stopped';
     }
   }
 }
@@ -89,12 +89,12 @@ function stopStopwatch(): void {
   }
 }
 
-// Инициализация при загрузке страницы
+// Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
-  // Подключаем слушатели обновлений от main процесса
+  // Subscribe to updates from the main process
   const electronAPI = (window as any).electronAPI as ElectronAPI | undefined;
   if (electronAPI) {
-    // Слушаем обновления секундомера
+    // Listen for stopwatch updates
     electronAPI.onStopwatchUpdate((state) => {
       elapsedSeconds = state.elapsedSeconds;
       elapsedMilliseconds = state.elapsedMilliseconds;
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Подключаем обработчики кнопок
+  // Attach button handlers
   const startBtn = document.getElementById('startBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const stopBtn = document.getElementById('stopBtn');
@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
-      const confirmed = confirm('Вы уверены, что хотите закрыть приложение?');
+      const confirmed = confirm('Are you sure you want to close the app?');
       if (confirmed) {
         const electronAPI = (window as any).electronAPI as ElectronAPI | undefined;
         if (electronAPI) {
@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   
-  // Инициализируем состояние
+  // Initialize state
   updateDisplay();
   updateButtons();
 });

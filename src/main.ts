@@ -2,7 +2,7 @@ import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, screen } 
 import * as path from 'path';
 import { createCanvas } from 'canvas';
 
-// Расширяем тип app для свойства isQuitting
+// Extend the app type with the isQuitting property
 declare global {
   namespace Electron {
     interface App {
@@ -14,10 +14,10 @@ declare global {
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 
-// Константа для управления разрешением только одного экземпляра приложения
+// Constant controlling whether only one app instance is allowed
 const ALLOW_ONLY_ONE_INSTANCE = process.env.ALLOW_ONLY_ONE_INSTANCE !== 'false';
 
-// Экспортируем tray для тестирования (только в development режиме)
+// Export tray for testing (development mode only)
 if (process.env.NODE_ENV === 'test' || process.env.ELECTRON_DISABLE_SANDBOX) {
   (global as any).__tray__ = () => tray;
 }
@@ -29,17 +29,17 @@ let stopwatchState: { elapsedSeconds: number; elapsedMilliseconds: number; isRun
   isPaused: false
 };
 
-// Переменные для секундомера в main процессе
+// Stopwatch variables in the main process
 let stopwatchInterval: NodeJS.Timeout | null = null;
-let startTime: number = 0; // Время когда секундомер был запущен
-let pausedElapsed: number = 0; // Накопленное время до паузы
-let lastTrayUpdateSeconds: number = -1; // Последнее значение секунд, для которого обновлялась иконка трея
-let lastTrayState: { isRunning: boolean; isPaused: boolean } | null = null; // Последнее состояние для отслеживания изменений
+let startTime: number = 0; // Time when the stopwatch started
+let pausedElapsed: number = 0; // Elapsed time accumulated before pausing
+let lastTrayUpdateSeconds: number = -1; // Last second value used to update the tray icon
+let lastTrayState: { isRunning: boolean; isPaused: boolean } | null = null; // Last state used to track changes
 
 function updateTrayMenu(): void {
   if (!tray) return;
   const isVisible = mainWindow?.isVisible() ?? false;
-  const toggleLabel = isVisible ? 'Свернуть в трей' : 'Показать';
+  const toggleLabel = isVisible ? 'Minimize to Tray' : 'Show';
 
   const contextMenu = Menu.buildFromTemplate([
     {
@@ -56,15 +56,15 @@ function updateTrayMenu(): void {
       },
     },
     {
-      label: 'Выход',
+      label: 'Quit',
       click: async () => {
         const result = await dialog.showMessageBox(mainWindow || null as any, {
           type: 'question',
-          buttons: ['Отмена', 'Закрыть'],
+          buttons: ['Cancel', 'Close'],
           defaultId: 0,
           cancelId: 0,
-          title: 'Подтверждение',
-          message: 'Вы уверены, что хотите закрыть приложение?'
+          title: 'Confirmation',
+          message: 'Are you sure you want to close the app?'
         });
 
         if (result.response === 1) {
@@ -79,26 +79,26 @@ function updateTrayMenu(): void {
 }
 
 function createTextIcon(text: string): Electron.NativeImage {
-  const size = 22; // Стандартный размер для трея
+  const size = 22; // Standard tray icon size
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d');
   
-  // Всегда используем зеленый фон
+  // Always use a green background
   const bgColor = '#10b981';
   const textColor = '#FFFFFF';
   
-  // Рисуем фон
+  // Draw the background
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, size, size);
   
-  // Рисуем текст
+  // Draw the text
   ctx.fillStyle = textColor;
   ctx.font = 'bold 12px Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, size / 2, size / 2);
   
-  // Конвертируем canvas в buffer
+  // Convert the canvas to a buffer
   const buffer = canvas.toBuffer('image/png');
   return nativeImage.createFromBuffer(buffer);
 }
@@ -111,7 +111,7 @@ function formatTimeForTray(seconds: number): string {
     return `${mins}m`;
   }
   
-  // Для больших значений показываем в часах с одной десятичной цифрой
+  // Show larger values in hours with one decimal place
   const hours = seconds / 3600;
   return `${hours.toFixed(1)}h`;
 }
@@ -119,8 +119,8 @@ function formatTimeForTray(seconds: number): string {
 function updateTrayIcon(): void {
   if (!tray) return;
   
-  // Обновляем иконку трея только если изменилось значение секунд или состояние
-  // Это предотвращает мерцание от слишком частых обновлений
+  // Update the tray icon only when the second value or state changes
+  // This prevents flicker from overly frequent updates
   const currentSeconds = stopwatchState.elapsedSeconds;
   const currentState = { isRunning: stopwatchState.isRunning, isPaused: stopwatchState.isPaused };
   
@@ -130,7 +130,7 @@ function updateTrayIcon(): void {
   
   const secondsChanged = lastTrayUpdateSeconds !== currentSeconds;
   
-  // Обновляем только если изменились секунды или состояние
+  // Update only when the seconds or state change
   if (!stateChanged && !secondsChanged) return;
   
   lastTrayUpdateSeconds = currentSeconds;
@@ -140,18 +140,18 @@ function updateTrayIcon(): void {
   let tooltipText: string;
   
   if (stopwatchState.isPaused && stopwatchState.elapsedSeconds > 0) {
-    // Секундомер на паузе - показываем "p"
+    // Stopwatch paused - show "p"
     icon = createTextIcon('p');
-    tooltipText = `Секундомер на паузе: ${formatTimeForTray(stopwatchState.elapsedSeconds)}`;
+    tooltipText = `Stopwatch paused: ${formatTimeForTray(stopwatchState.elapsedSeconds)}`;
   } else if (stopwatchState.isRunning && stopwatchState.elapsedSeconds >= 0) {
-    // Показываем прошедшие секунды
+    // Show elapsed seconds
     const text = formatTimeForTray(stopwatchState.elapsedSeconds);
     icon = createTextIcon(text);
-    tooltipText = `Секундомер: ${formatTimeForTray(stopwatchState.elapsedSeconds)}`;
+    tooltipText = `Stopwatch: ${formatTimeForTray(stopwatchState.elapsedSeconds)}`;
   } else {
-    // Прочерк когда секундомер не запущен
+    // Show a dash when the stopwatch is stopped
     icon = createTextIcon('—');
-    tooltipText = 'Секундомер не запущен';
+    tooltipText = 'Stopwatch is stopped';
     lastTrayUpdateSeconds = -1;
   }
   
@@ -178,16 +178,16 @@ function startStopwatch(): void {
   }
   
   if (stopwatchState.isPaused) {
-    // Возобновляем с места паузы
+    // Resume from the paused position
     startTime = Date.now() - stopwatchState.elapsedMilliseconds;
   } else {
-    // Запускаем заново
+    // Start again
     stopwatchState.elapsedSeconds = 0;
     stopwatchState.elapsedMilliseconds = 0;
     startTime = Date.now();
     pausedElapsed = 0;
-    lastTrayUpdateSeconds = -1; // Сбрасываем счетчик обновлений трея
-    lastTrayState = null; // Сбрасываем состояние для принудительного обновления
+    lastTrayUpdateSeconds = -1; // Reset the tray update counter
+    lastTrayState = null; // Reset the state to force an update
   }
   
   stopwatchState.isRunning = true;
@@ -199,7 +199,7 @@ function startStopwatch(): void {
     stopwatchState.elapsedMilliseconds = elapsedMs;
     stopwatchState.elapsedSeconds = Math.floor(elapsedMs / 1000);
     sendStopwatchUpdateToRenderer();
-  }, 10); // Обновляем каждые 10мс для плавного отображения миллисекунд
+  }, 10); // Update every 10 ms for smooth hundredths display
   
   sendStopwatchUpdateToRenderer();
 }
@@ -228,23 +228,23 @@ function stopStopwatch(): void {
   stopwatchState.isPaused = false;
   startTime = 0;
   pausedElapsed = 0;
-  lastTrayUpdateSeconds = -1; // Сбрасываем счетчик обновлений трея
-  lastTrayState = null; // Сбрасываем состояние для принудительного обновления
+  lastTrayUpdateSeconds = -1; // Reset the tray update counter
+  lastTrayState = null; // Reset the state to force an update
   
   sendStopwatchUpdateToRenderer();
 }
 
 function createAppIcon(): Electron.NativeImage {
-  const size = 256; // Большой размер для иконки приложения
+  const size = 256; // Large app icon size
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d');
   
-  // Градиентный фон (зеленый для секундомера)
+  // Gradient background (green for the stopwatch)
   const gradient = ctx.createLinearGradient(0, 0, size, size);
   gradient.addColorStop(0, '#10b981');
   gradient.addColorStop(1, '#059669');
   
-  // Рисуем закругленный прямоугольник
+  // Draw a rounded rectangle
   const radius = size * 0.15;
   ctx.fillStyle = gradient;
   ctx.beginPath();
@@ -260,12 +260,12 @@ function createAppIcon(): Electron.NativeImage {
   ctx.closePath();
   ctx.fill();
   
-  // Рисуем иконку секундомера (круг с точкой в центре)
+  // Draw the stopwatch icon (a circle with a dot in the center)
   ctx.strokeStyle = '#FFFFFF';
   ctx.fillStyle = '#FFFFFF';
   ctx.lineWidth = size * 0.03;
   
-  // Внешний круг
+  // Outer circle
   const centerX = size / 2;
   const centerY = size / 2;
   const circleRadius = size * 0.3;
@@ -274,12 +274,12 @@ function createAppIcon(): Electron.NativeImage {
   ctx.arc(centerX, centerY, circleRadius, 0, 2 * Math.PI);
   ctx.stroke();
   
-  // Центральная точка
+  // Center dot
   ctx.beginPath();
   ctx.arc(centerX, centerY, size * 0.05, 0, 2 * Math.PI);
   ctx.fill();
   
-  // Конвертируем canvas в buffer
+  // Convert the canvas to a buffer
   const buffer = canvas.toBuffer('image/png');
   return nativeImage.createFromBuffer(buffer);
 }
@@ -287,12 +287,12 @@ function createAppIcon(): Electron.NativeImage {
 function createWindow(): void {
   const appIcon = createAppIcon();
   
-  // Получаем основной монитор
+  // Get the primary display
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width, height } = primaryDisplay.workAreaSize;
   const { x, y } = primaryDisplay.workArea;
   
-  // Вычисляем позицию для центрирования окна на основном мониторе
+  // Calculate the position to center the window on the primary display
   const windowWidth = 600;
   const windowHeight = 700;
   const windowX = x + Math.floor((width - windowWidth) / 2);
@@ -309,19 +309,19 @@ function createWindow(): void {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
     },
-    show: false, // Всегда запускаем приложение свернутым
+    show: false, // Always launch the app minimized
   });
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
-  // Скрываем окно после загрузки
+  // Hide the window after loading
   mainWindow.once('ready-to-show', () => {
     if (mainWindow) {
       mainWindow.hide();
     }
   });
 
-  // Обработка закрытия окна - сворачиваем в tray вместо закрытия
+  // Handle window close by minimizing to the tray
   mainWindow.on('close', (event) => {
     if (!app.isQuitting) {
       event.preventDefault();
@@ -338,13 +338,13 @@ function createWindow(): void {
 }
 
 function createTray(): void {
-  // Начальная иконка с прочерком
+  // Initial icon with a dash
   tray = new Tray(createTextIcon('—'));
 
   updateTrayMenu();
   updateTrayIcon();
 
-  // ЛКМ по иконке: показать/скрыть окно
+  // Left-click the icon to show or hide the window
   tray.on('click', () => {
     if (!mainWindow) return;
     if (mainWindow.isVisible()) {
@@ -356,7 +356,7 @@ function createTray(): void {
     updateTrayMenu();
   });
 
-  // Двойной клик по иконке также показывает окно
+  // Double-clicking the icon also shows the window
   tray.on('double-click', () => {
     mainWindow?.show();
     mainWindow?.focus();
@@ -364,12 +364,12 @@ function createTray(): void {
   });
 }
 
-// Функция инициализации приложения
+// App initialization function
 function initializeApp(): void {
   createWindow();
   createTray();
 
-  // Обработчики команд секундомера от renderer
+  // Handle stopwatch commands from the renderer
   ipcMain.on('stopwatch-start', () => {
     startStopwatch();
   });
@@ -382,7 +382,7 @@ function initializeApp(): void {
     pauseStopwatch();
   });
 
-  // Обработчик сворачивания окна в трей
+  // Handle minimizing the window to the tray
   ipcMain.on('minimize-window', () => {
     if (mainWindow) {
       mainWindow.hide();
@@ -390,7 +390,7 @@ function initializeApp(): void {
     }
   });
 
-  // Обработчик закрытия приложения
+  // Handle app close
   ipcMain.on('close-app', () => {
     app.isQuitting = true;
     app.quit();
@@ -406,17 +406,17 @@ function initializeApp(): void {
   });
 }
 
-// Обеспечиваем, что только один экземпляр приложения может быть запущен (если включено)
+// Ensure that only one app instance can run (when enabled)
 if (ALLOW_ONLY_ONE_INSTANCE) {
   const gotTheLock = app.requestSingleInstanceLock();
 
   if (!gotTheLock) {
-    // Если другой экземпляр уже запущен, закрываем этот
+    // If another instance is already running, close this one
     app.quit();
   } else {
-    // Обрабатываем попытку запуска второго экземпляра
+    // Handle an attempt to launch a second instance
     app.on('second-instance', () => {
-      // Если пользователь пытается запустить второй экземпляр, показываем существующее окно
+      // If the user tries to launch a second instance, show the existing window
       if (mainWindow) {
         if (mainWindow.isMinimized()) mainWindow.restore();
         mainWindow.show();
@@ -429,15 +429,15 @@ if (ALLOW_ONLY_ONE_INSTANCE) {
     });
   }
 } else {
-  // Если разрешено несколько экземпляров, запускаем приложение без проверки блокировки
+  // If multiple instances are allowed, launch without checking the lock
   app.whenReady().then(() => {
     initializeApp();
   });
 }
 
 app.on('window-all-closed', () => {
-  // Не закрываем приложение при закрытии всех окон
-  // Оно будет работать в tray
+  // Keep the app running when all windows are closed
+  // It will continue running in the tray
 });
 
 app.on('before-quit', () => {

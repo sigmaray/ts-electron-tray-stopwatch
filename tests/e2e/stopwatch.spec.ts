@@ -6,7 +6,7 @@ test.describe('Stopwatch Application', () => {
   let window: any;
 
   test.beforeAll(async () => {
-    // Запускаем реальное Electron приложение
+    // Launch the actual Electron app
     const electronPath = require('electron');
     const mainPath = path.join(__dirname, '../../dist/main.js');
     
@@ -19,32 +19,32 @@ test.describe('Stopwatch Application', () => {
       },
     });
 
-    // Получаем первое окно приложения
+    // Get the first app window
     window = await electronApp.firstWindow();
     
-    // Ждем загрузки приложения
+    // Wait for the app to load
     await window.waitForLoadState('domcontentloaded');
     
-    // Ждем появления основных элементов
+    // Wait for the main elements to appear
     await window.waitForSelector('#stopwatchDisplay', { timeout: 10000 });
     
-    // Ждем инициализации приложения
+    // Wait for the app to initialize
     await window.waitForTimeout(1000);
   });
 
   test.afterAll(async () => {
-    // Закрываем Electron приложение после всех тестов
+    // Close the Electron app after all tests
     if (electronApp) {
       await electronApp.close();
     }
   });
 
   test.beforeEach(async () => {
-    // Перед каждым тестом убеждаемся, что окно видимо
+    // Ensure the window is visible before each test
     if (window) {
       await window.bringToFront();
       
-      // Сбрасываем состояние секундомера, если он запущен
+      // Reset the stopwatch if it is running
       const stopBtn = window.locator('#stopBtn');
       const isStopEnabled = await stopBtn.isEnabled().catch(() => false);
       if (isStopEnabled) {
@@ -54,165 +54,165 @@ test.describe('Stopwatch Application', () => {
     }
   });
 
-  test('должен отображать начальное состояние', async () => {
-    // Проверяем, что секундомер показывает 00:00.00
+  test('should display the initial state', async () => {
+    // Check that the stopwatch displays 00:00.00
     await expect(window.locator('#stopwatchDisplay')).toHaveText('00:00.00');
     
-    // Проверяем, что кнопка старта активна
+    // Check that the Start button is enabled
     await expect(window.locator('#startBtn')).toBeEnabled();
     
-    // Проверяем, что кнопки паузы и остановки неактивны
+    // Check that the Pause and Stop buttons are disabled
     await expect(window.locator('#pauseBtn')).toBeDisabled();
     await expect(window.locator('#stopBtn')).toBeDisabled();
   });
 
-  test('должен запускать секундомер', async () => {
-    // Запускаем секундомер
+  test('should start the stopwatch', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(300);
     
-    // Проверяем, что кнопка старта неактивна
+    // Check that the Start button is disabled
     await expect(window.locator('#startBtn')).toBeDisabled();
     
-    // Проверяем, что кнопки паузы и остановки активны
+    // Check that the Pause and Stop buttons are enabled
     await expect(window.locator('#pauseBtn')).toBeEnabled();
     await expect(window.locator('#stopBtn')).toBeEnabled();
     
-    // Проверяем, что секундомер начал отсчет (не 00:00.00)
+    // Check that the stopwatch has started counting (not 00:00.00)
     await window.waitForTimeout(500);
     const timerText = await window.locator('#stopwatchDisplay').textContent();
     expect(timerText).not.toBe('00:00.00');
     
-    // Проверяем формат времени (должен содержать миллисекунды)
+    // Check the time format (it should include hundredths of a second)
     expect(timerText).toMatch(/\d{2}:\d{2}\.\d{2}/);
   });
 
-  test('должен останавливать секундомер', async () => {
-    // Запускаем секундомер
+  test('should stop the stopwatch', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(500);
     
-    // Останавливаем секундомер
+    // Stop the stopwatch
     await window.click('#stopBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(300);
     
-    // Проверяем, что секундомер остановлен
+    // Check that the stopwatch has stopped
     await expect(window.locator('#stopwatchDisplay')).toHaveText('00:00.00');
     
-    // Проверяем, что кнопка старта активна
+    // Check that the Start button is enabled
     await expect(window.locator('#startBtn')).toBeEnabled();
     
-    // Проверяем, что кнопки паузы и остановки неактивны
+    // Check that the Pause and Stop buttons are disabled
     await expect(window.locator('#pauseBtn')).toBeDisabled();
     await expect(window.locator('#stopBtn')).toBeDisabled();
   });
 
-  test('должен ставить секундомер на паузу и возобновлять', async () => {
-    // Запускаем секундомер
+  test('should pause and resume the stopwatch', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(500);
     
-    // Ставим на паузу
+    // Pause
     await window.click('#pauseBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(300);
     
-    // Проверяем, что кнопка показывает "Пауза" (она должна быть неактивна)
+    // Check that the button displays "Pause" (it should be disabled)
     await expect(window.locator('#pauseBtn')).toBeDisabled();
     
-    // Проверяем, что кнопка старта показывает "Возобновить"
-    await expect(window.locator('#startBtn')).toHaveText('Возобновить');
+    // Check that the Start button displays "Resume"
+    await expect(window.locator('#startBtn')).toHaveText('Resume');
     await expect(window.locator('#startBtn')).toBeEnabled();
     
-    // Запоминаем время на паузе
+    // Save the paused time
     const pausedTime = await window.locator('#stopwatchDisplay').textContent();
     
-    // Ждем немного - время не должно измениться
+    // Wait briefly; the time should not change
     await window.waitForTimeout(1000);
     await expect(window.locator('#stopwatchDisplay')).toHaveText(pausedTime!);
     
-    // Возобновляем через кнопку Старт
+    // Resume using the Start button
     await window.click('#startBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(300);
     
-    // Проверяем, что кнопка показывает "Старт" и неактивна
-    await expect(window.locator('#startBtn')).toHaveText('Старт');
+    // Check that the button displays "Start" and is disabled
+    await expect(window.locator('#startBtn')).toHaveText('Start');
     await expect(window.locator('#startBtn')).toBeDisabled();
     
-    // Проверяем, что кнопка паузы активна
+    // Check that the Pause button is enabled
     await expect(window.locator('#pauseBtn')).toBeEnabled();
     
-    // Ждем немного - время должно измениться
+    // Wait briefly; the time should change
     await window.waitForTimeout(1500);
     const resumedTime = await window.locator('#stopwatchDisplay').textContent();
     expect(resumedTime).not.toBe(pausedTime);
   });
 
-  test('должен показывать статус секундомера', async () => {
+  test('should display the stopwatch status', async () => {
     const status = window.locator('#status');
     
-    // Проверяем начальный статус
-    await expect(status).toContainText('Секундомер остановлен');
+    // Check the initial status
+    await expect(status).toContainText('Stopwatch stopped');
     
-    // Запускаем секундомер
+    // Start the stopwatch
     await window.click('#startBtn');
     await window.waitForTimeout(300);
-    await expect(status).toContainText('Секундомер запущен');
+    await expect(status).toContainText('Stopwatch running');
     
-    // Ставим на паузу
+    // Pause
     await window.click('#pauseBtn');
     await window.waitForTimeout(300);
-    await expect(status).toContainText('Секундомер на паузе');
+    await expect(status).toContainText('Stopwatch paused');
     
-    // Останавливаем
+    // Stop
     await window.click('#stopBtn');
     await window.waitForTimeout(300);
-    await expect(status).toContainText('Секундомер остановлен');
+    await expect(status).toContainText('Stopwatch stopped');
   });
 
-  test('должен отображать время с миллисекундами', async () => {
-    // Запускаем секундомер
+  test('should display time with hundredths of a second', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     
-    // Ждем обновления UI
+    // Wait for the UI to update
     await window.waitForTimeout(500);
     
-    // Проверяем формат времени (MM:SS.mm)
+    // Check the time format (MM:SS.mm)
     const timerText = await window.locator('#stopwatchDisplay').textContent();
     expect(timerText).toMatch(/^\d{2}:\d{2}\.\d{2}$/);
     
-    // Ждем еще немного и проверяем, что время изменилось
+    // Wait a little longer and check that the time has changed
     await window.waitForTimeout(500);
     const newTimerText = await window.locator('#stopwatchDisplay').textContent();
     expect(newTimerText).not.toBe(timerText);
   });
 
-  test('должен продолжать отсчет при сворачивании окна', async () => {
-    // Запускаем секундомер
+  test('should keep counting when the window is minimized', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     await window.waitForTimeout(500);
     
-    // Запоминаем время
+    // Save the time
     const timeBefore = await window.locator('#stopwatchDisplay').textContent();
     
-    // Сворачиваем в трей
+    // Minimize to the tray
     await window.evaluate(() => {
       (window as any).electronAPI.minimizeWindow();
     });
     await window.waitForTimeout(1000);
     
-    // Показываем окно обратно
+    // Show the window again
     await electronApp.evaluate(() => {
       const getTray = (global as any).__tray__;
       if (getTray) {
@@ -224,26 +224,26 @@ test.describe('Stopwatch Application', () => {
     });
     await window.waitForTimeout(500);
     
-    // Ждем загрузки элементов
+    // Wait for the elements to load
     await window.waitForSelector('#stopwatchDisplay', { timeout: 5000 });
     
-    // Проверяем, что время изменилось (секундомер продолжал работать)
+    // Check that the time has changed (the stopwatch kept running)
     const timeAfter = await window.locator('#stopwatchDisplay').textContent();
     expect(timeAfter).not.toBe(timeBefore);
     
-    // Останавливаем
+    // Stop
     await window.click('#stopBtn');
   });
 
-  test('должен сворачивать окно в трей', async () => {
-    // Проверяем, что окно изначально видимо
+  test('should minimize the window to the tray', async () => {
+    // Check that the window is initially visible
     const isVisibleBefore = await electronApp.evaluate(({ BrowserWindow }) => {
       const windows = BrowserWindow.getAllWindows();
       return windows.length > 0 && windows[0].isVisible();
     });
     expect(isVisibleBefore).toBe(true);
 
-    // Эмулируем клик по иконке трея для сворачивания окна
+    // Simulate a click on the tray icon to hide the window
     await electronApp.evaluate(() => {
       const getTray = (global as any).__tray__;
       if (getTray) {
@@ -254,10 +254,10 @@ test.describe('Stopwatch Application', () => {
       }
     });
 
-    // Ждем, пока окно скроется
+    // Wait for the window to hide
     await window.waitForTimeout(500);
 
-    // Проверяем, что окно скрыто
+    // Check that the window is hidden
     const isVisibleAfter = await electronApp.evaluate(({ BrowserWindow }) => {
       const windows = BrowserWindow.getAllWindows();
       return windows.length > 0 && windows[0].isVisible();
@@ -265,21 +265,21 @@ test.describe('Stopwatch Application', () => {
     expect(isVisibleAfter).toBe(false);
   });
 
-  test('должен показывать окно из трея', async () => {
-    // Сначала сворачиваем окно в трей
+  test('should show the window from the tray', async () => {
+    // First minimize the window to the tray
     await window.evaluate(() => {
       (window as any).electronAPI.minimizeWindow();
     });
     await window.waitForTimeout(500);
 
-    // Проверяем, что окно скрыто
+    // Check that the window is hidden
     const isVisibleBefore = await electronApp.evaluate(({ BrowserWindow }) => {
       const windows = BrowserWindow.getAllWindows();
       return windows.length > 0 && windows[0].isVisible();
     });
     expect(isVisibleBefore).toBe(false);
 
-    // Эмулируем клик по иконке трея
+    // Simulate a click on the tray icon
     await electronApp.evaluate(() => {
       const getTray = (global as any).__tray__;
       if (getTray) {
@@ -290,30 +290,30 @@ test.describe('Stopwatch Application', () => {
       }
     });
 
-    // Ждем, пока окно появится
+    // Wait for the window to appear
     await window.waitForTimeout(500);
 
-    // Проверяем, что окно снова видимо
+    // Check that the window is visible again
     const isVisibleAfter = await electronApp.evaluate(({ BrowserWindow }) => {
       const windows = BrowserWindow.getAllWindows();
       return windows.length > 0 && windows[0].isVisible();
     });
     expect(isVisibleAfter).toBe(true);
 
-    // Убеждаемся, что элементы интерфейса доступны
+    // Ensure the UI elements are available
     await window.waitForSelector('#stopwatchDisplay', { timeout: 5000 });
   });
 
-  test('должен сохранять состояние при сворачивании и разворачивании', async () => {
-    // Запускаем секундомер
+  test('should preserve state when minimizing and restoring', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     await window.waitForTimeout(500);
 
-    // Запоминаем состояние секундомера
+    // Save the stopwatch state
     const timerTextBefore = await window.locator('#stopwatchDisplay').textContent();
     const isRunningBefore = await window.locator('#startBtn').isDisabled();
 
-    // Сворачиваем в трей
+    // Minimize to the tray
     await electronApp.evaluate(() => {
       const getTray = (global as any).__tray__;
       if (getTray) {
@@ -325,7 +325,7 @@ test.describe('Stopwatch Application', () => {
     });
     await window.waitForTimeout(1000);
 
-    // Показываем окно обратно
+    // Show the window again
     await electronApp.evaluate(() => {
       const getTray = (global as any).__tray__;
       if (getTray) {
@@ -337,43 +337,43 @@ test.describe('Stopwatch Application', () => {
     });
     await window.waitForTimeout(500);
 
-    // Ждем загрузки элементов
+    // Wait for the elements to load
     await window.waitForSelector('#stopwatchDisplay', { timeout: 5000 });
 
-    // Проверяем, что секундомер продолжает работать
+    // Check that the stopwatch continues running
     const timerTextAfter = await window.locator('#stopwatchDisplay').textContent();
     const isRunningAfter = await window.locator('#startBtn').isDisabled();
 
-    // Секундомер должен продолжать работать (время должно измениться)
+    // The stopwatch should keep running (the time should change)
     expect(isRunningAfter).toBe(true);
     expect(timerTextAfter).not.toBe(timerTextBefore);
 
-    // Останавливаем секундомер
+    // Stop the stopwatch
     await window.click('#stopBtn');
   });
 
-  test('должен правильно обрабатывать паузу и возобновление через кнопку Старт', async () => {
-    // Запускаем секундомер
+  test('should handle pausing and resuming with the Start button correctly', async () => {
+    // Start the stopwatch
     await window.click('#startBtn');
     await window.waitForTimeout(500);
     
-    // Ставим на паузу
+    // Pause
     await window.click('#pauseBtn');
     await window.waitForTimeout(300);
     
-    // Запоминаем время на паузе
+    // Save the paused time
     const pausedTime = await window.locator('#stopwatchDisplay').textContent();
     
-    // Возобновляем через кнопку Старт (которая должна показывать "Возобновить")
+    // Resume using the Start button (which should display "Resume")
     await window.click('#startBtn');
     await window.waitForTimeout(500);
     
-    // Проверяем, что время продолжило отсчет с того же места
+    // Check that the time continued from where it paused
     const resumedTime = await window.locator('#stopwatchDisplay').textContent();
-    // Время должно быть больше, чем на паузе
+    // The time should be greater than the paused time
     expect(resumedTime).not.toBe(pausedTime);
     
-    // Останавливаем
+    // Stop
     await window.click('#stopBtn');
   });
 });

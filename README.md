@@ -1,95 +1,94 @@
 # Electron Stopwatch
 
-Приложение секундомера на Electron с TypeScript и системным треем.
+An Electron stopwatch application built with TypeScript and a system tray.
 
-**Важно:** Приложение всегда запускается свернутым в системный трей. После запуска найдите иконку приложения в трее и кликните по ней, чтобы открыть окно.
+**Important:** The app always starts minimized to the system tray. After launch, find its tray icon and click it to open the window.
 
-## Функциональность
+## Features
 
-### Основные возможности
+### Core features
 
-- **Секундомер** с точностью до сотых долей секунды (миллисекунды)
-- **Кнопки управления**: Старт, Пауза, Стоп
-- **Отображение времени** в формате `MM:SS.CC` (минуты:секунды.сотые) или `HH:MM:SS.CC` для больших значений
-- **Автоматический запуск в трее**: приложение всегда запускается свернутым в системный трей
+- **Stopwatch** with hundredth-of-a-second precision
+- **Controls:** Start, Pause, and Stop
+- **Time display** in `MM:SS.CC` format (minutes:seconds.hundredths), or `HH:MM:SS.CC` for longer durations
+- **Starts in the tray:** the app always launches minimized to the system tray
 
-### Системный трей
+### System tray
 
-- **Иконка в трее** отображает статус секундомера:
-  - `—` (прочерк) - когда секундомер не запущен
-  - `Xs` (секунды) - когда секундомер запущен и время < 60 секунд
-  - `Xm` (минуты) - когда время < 60 минут
-  - `X.Xh` (часы) - когда время >= 1 часа
-  - `p` - когда секундомер на паузе
-- **Tooltip** при наведении показывает текущее состояние и время
-- **Левый клик** по иконке трея - показать/скрыть окно приложения
-- **Двойной клик** по иконке трея - показать окно приложения
-- **Контекстное меню** в трее:
-  - "Показать" / "Свернуть в трей" - переключение видимости окна
-  - "Выход" - закрытие приложения с подтверждением
+- **Tray icon** displays the stopwatch status:
+  - `—` when the stopwatch is stopped
+  - `Xs` when running for less than 60 seconds
+  - `Xm` when the elapsed time is less than 60 minutes
+  - `X.Xh` when the elapsed time is at least one hour
+  - `p` when the stopwatch is paused
+- **Tooltip** shows the current status and time on hover
+- **Left-click** the tray icon to show or hide the app window
+- **Double-click** the tray icon to show the app window
+- **Tray context menu:**
+  - "Show" / "Minimize to Tray" toggles window visibility
+  - "Quit" closes the app after confirmation
 
-### Управление окном
+### Window controls
 
-- При закрытии окна (крестик) приложение сворачивается в трей
-- Кнопка "Свернуть в трей" в окне приложения
-- Кнопка "Закрыть" в окне для полного закрытия приложения с подтверждением
+- Closing the window minimizes the app to the tray
+- The app window has a "Minimize to Tray" button
+- The app window has a "Close" button to quit the app after confirmation
 
-## Установка
+## Installation
 
 ```bash
 npm install
 ```
 
-## Запуск
+## Run
 
 ```bash
 npm start
 ```
 
-или
+or
 
 ```bash
 npm run dev
 ```
 
-**Примечание:** После запуска приложение автоматически свернется в системный трей. Окно не будет отображаться автоматически. Чтобы открыть окно приложения, найдите иконку секундомера в системном трее и кликните по ней.
+**Note:** After launch, the app automatically minimizes to the system tray and its window is not shown. To open it, find the stopwatch icon in the tray and click it.
 
-## Сборка
+## Build
 
 ```bash
 npm run build
 ```
 
-## Сборка приложения
+## Package the app
 
-Для создания исполняемого файла:
+To create an executable:
 
 ```bash
 npm run build:electron
 ```
 
-Собранное приложение будет находиться в папке `release/`.
+The packaged app will be in the `release/` directory.
 
-## Тестирование
+## Tests
 
-Приложение включает E2E тесты на Playwright:
+The project includes Playwright E2E tests:
 
 ```bash
-# Запуск тестов
+# Run tests
 npm run test:e2e
 
-# Запуск тестов с UI
+# Run tests with the UI
 npm run test:e2e:ui
 
-# Запуск тестов в видимом режиме
+# Run tests in headed mode
 npm run test:e2e:headed
 ```
 
-## Структура проекта
+## Project structure
 
-- `src/main.ts` - основной процесс Electron с логикой секундомера и трея
-- `src/renderer.ts` - логика UI в renderer процессе
-- `src/preload.ts` - мост для безопасной коммуникации между процессами
-- `src/index.html` - HTML интерфейс приложения
-- `tests/e2e/` - E2E тесты на Playwright
-
+- `src/main.ts` - Electron main process, including stopwatch and tray logic
+- `src/renderer.ts` - renderer process UI logic
+- `src/preload.ts` - secure communication bridge between processes
+- `src/index.html` - app HTML interface
+- `tests/e2e/` - Playwright E2E tests

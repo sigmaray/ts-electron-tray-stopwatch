@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-// Предоставляем безопасный API для renderer процесса
+// Expose a secure API to the renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => {
     ipcRenderer.send('minimize-window');
@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   closeApp: () => {
     ipcRenderer.send('close-app');
   },
-  // Команды секундомера
+  // Stopwatch commands
   startStopwatch: () => {
     ipcRenderer.send('stopwatch-start');
   },
@@ -18,11 +18,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pauseStopwatch: () => {
     ipcRenderer.send('stopwatch-pause');
   },
-  // Слушатели событий от main процесса
+  // Event listeners from the main process
   onStopwatchUpdate: (callback: (state: { elapsedSeconds: number; elapsedMilliseconds: number; isRunning: boolean; isPaused: boolean }) => void) => {
     ipcRenderer.on('stopwatch-update', (_event, state) => callback(state));
   },
-  // Удаление слушателей
+  // Remove listeners
   removeStopwatchUpdateListener: () => {
     ipcRenderer.removeAllListeners('stopwatch-update');
   }
